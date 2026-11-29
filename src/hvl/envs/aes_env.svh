@@ -32,17 +32,14 @@ endfunction
 function void aes_env::build_phase(uvm_phase phase);
 	super.build_phase(phase);
 
+	// Instantiate the agnets
 	ct_agent = aes_rv_agent#(txt_item_t, txt_rv_vif_t)::type_id::create("ct_agent", this);
 	kt_agent = aes_rv_agent#(key_item_t, key_rv_vif_t)::type_id::create("kt_agent", this);
 	pt_agent = aes_rv_agent#(txt_item_t, txt_rv_vif_t)::type_id::create("pt_agent", this);
 
+	// Instantiate the virtual sequencer and scoreboard
 	vsqr = aes_vsqr#(txt_item_t, key_item_t)::type_id::create("aes_vsqr", this);
 	sb = aes_sb::type_id::create("aes_sb", this);
-endfunction
-
-// connect_phase: Connects the scoreboard and virtual sequencer
-function void aes_env::connect_phase(uvm_phase phase);
-	super.connect_phase(phase);
 
 	// Read the virtual interfaces from the config database
 	if (!uvm_config_db#(txt_rv_vif_t)::get(this, "", "ct_vif", ct_vif)) begin
@@ -58,9 +55,14 @@ function void aes_env::connect_phase(uvm_phase phase);
 	end
 
 	// Forward the virtual interfaces to the agents in the environment
-	uvm_config_db#(txt_rv_vif_t)::set(this, "ct_agent", "rv_vif", ct_vif);
-	uvm_config_db#(key_rv_vif_t)::set(this, "kt_agent", "rv_vif", kt_vif);
-	uvm_config_db#(txt_rv_vif_t)::set(this, "pt_agent", "rv_vif", pt_vif);
+	uvm_config_db#(txt_rv_vif_t)::set(this, "ct_agent.*", "rv_vif", ct_vif);
+	uvm_config_db#(key_rv_vif_t)::set(this, "kt_agent.*", "rv_vif", kt_vif);
+	uvm_config_db#(txt_rv_vif_t)::set(this, "pt_agent.*", "rv_vif", pt_vif);
+endfunction
+
+// connect_phase: Connects the scoreboard and virtual sequencer
+function void aes_env::connect_phase(uvm_phase phase);
+	super.connect_phase(phase);
 
 	// Connect the monitors to the scoreboard
 	ct_agent.mon.mon_ap.connect(sb.ct_ap);

@@ -24,6 +24,8 @@ endfunction
 function void aes_rv_mon::build_phase(uvm_phase phase);
 	super.build_phase(phase);
 
+	mon_ap = new("mon_ap", this);
+
 	if (!uvm_config_db#(VIF)::get(this, "", "rv_vif", rv_vif)) begin
 		`uvm_fatal("AES_RV_DRV", "uvm_config_db::get failed for rv_vif")
 	end

@@ -20,27 +20,31 @@ endfunction
 
 function void aes_base_test::build_phase(uvm_phase phase);
 	super.build_phase(phase);
+
 	env = aes_env::type_id::create("env", this);
+
+	if (!uvm_config_db#(virtual sync_reset_bfm)::get(this, "", "rst_bfm", rst_bfm)) begin
+		`uvm_fatal("AES_ENV", "uvm_config_db::get failed for rst_bfm")
+	end
 endfunction
 
 function void aes_base_test::connect_phase(uvm_phase phase);
 	super.connect_phase(phase);
-	if (!uvm_config_db#(virtual sync_reset_bfm)::get(this, "", "rst_bfm", rst_bfm)) begin
-		`uvm_fatal("AES_ENV", "uvm_config_db::get failed for rst_bfm")
-	end
 endfunction
 
 task aes_base_test::reset_phase(uvm_phase phase);
 	phase.raise_objection(this);
 	super.reset_phase(phase);
 
-	rst_bfm.drive(0);
+	rst_bfm.drive(1);
 	env.ct_agent.drv.rv_vif.reset_mstr_signals();
 	env.kt_agent.drv.rv_vif.reset_mstr_signals();
 	env.pt_agent.drv.rv_vif.reset_slv_signals();
+	env.sb.clear();
 
 	#10ns
-	rst_bfm.drive(1);
+	rst_bfm.drive(0);
+	env.pt_agent.drv.rv_vif.drive_ready(1);
 
 	phase.drop_objection(this);
 endtask

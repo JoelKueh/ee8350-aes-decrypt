@@ -30,6 +30,7 @@ module aes_adapter#(
     
     wire [0:127] pt;
     wire         pt_vld;
+	logic        pt_vld_q;
 
     // Interface assignment
 	assign kt     = m_kt.data;
@@ -40,8 +41,14 @@ module aes_adapter#(
 	assign ct_vld = m_ct.valid;
 	assign m_ct.ready = ct_rdy;
 
+	// Fix the valid port to be single-pulse
+	always_ff @(posedge clk) begin
+		if (rst) pt_vld_q <= 1'b0;
+		else     pt_vld_q <= pt_vld;
+	end
+
 	assign m_pt.data  = pt;
-	assign m_pt.valid = pt_vld;
+	assign m_pt.valid = pt_vld & ~pt_vld_q;
 
     // Parameterizable DUT instantiation
     generate

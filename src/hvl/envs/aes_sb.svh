@@ -19,7 +19,6 @@ class aes_sb extends uvm_component;
 	chandle aes_reference;
 
 	int obs_pt_cnt;
-	event pt_compared;
 
 	uvm_analysis_imp_ct#(txt_item_t, aes_sb) ct_ap;
 	uvm_analysis_imp_kt#(key_item_t, aes_sb) kt_ap;
@@ -48,6 +47,10 @@ endfunction
 // build_phase: Initializes the C model and instantiates the analysis ports
 function void aes_sb::build_phase(uvm_phase phase);
 	super.build_phase(phase);
+
+	ct_ap = new("ct_ap", this);
+	kt_ap = new("kt_ap", this);
+	pt_ap = new("pt_ap", this);
 
 	obs_pt_cnt = 0;
 
@@ -95,9 +98,7 @@ endfunction
 // wait_for_pt: Waits for the specified amount of plain text beats
 task aes_sb::wait_for_pt(int unsigned count);
 	int unsigned target = obs_pt_cnt + count;
-	while (obs_pt_cnt < target) begin
-		@(pt_compared);
-	end
+	wait (obs_pt_cnt >= target);
 endtask
 
 // write_ct: Write handler for the ct analysis port.
@@ -130,11 +131,14 @@ endfunction
 // write_pt: Write handler for the pt analysis port.
 function void aes_sb::write_pt(txt_item_t item);
 	pt_t pt = exp_q.pop_front();
+
 	if (pt != item.data) begin
 		`uvm_error("AES_SB", $sformatf(
 			"Missmatch in plaintext output: act_pt=0x%0h exp_pt=0x%0h", item.data, pt
 		))
 	end
+
+	obs_pt_cnt += 1;
 endfunction
 
 function aes_env_pkg::pt_t aes_sb::predict_pt(ct_t ct, kt_t kt);

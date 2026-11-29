@@ -11,7 +11,7 @@ class aes_rv_agent#(type REQ, type VIF) extends uvm_agent;
 	uvm_sequencer#(REQ) sqr;
 
 	extern function new(string name, uvm_component parent);
-	extern virtual function void build_pahse(uvm_phase phase);
+	extern virtual function void build_phase(uvm_phase phase);
 	extern virtual function void connect_phase(uvm_phase phase);
 endclass
 
@@ -21,9 +21,9 @@ function aes_rv_agent::new(string name, uvm_component parent);
 endfunction
 
 // build_phase: Instantiate the components of the agent
-function void aes_rv_agent::build_pahse(uvm_phase phase);
+function void aes_rv_agent::build_phase(uvm_phase phase);
 	drv = aes_rv_drv#(REQ, VIF)::type_id::create("drv", this);
-	mon = aes_rv_mon#(REQ, VIF)::type_id::create("req", this);
+	mon = aes_rv_mon#(REQ, VIF)::type_id::create("mon", this);
 	sqr = uvm_sequencer#(REQ)::type_id::create("sqr", this);
 endfunction
 

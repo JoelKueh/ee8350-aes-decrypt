@@ -1,7 +1,6 @@
 // rv_if.sv
 //
-// Interface for a generic ready/valid interface. Bound to the DUT and passed
-// to the Decrypter and Expander agents for monitoring and driving.
+// Interface for a generic ready/valid interface.
 //
 // Implements a pin-level X-Propagation check.
 //
@@ -51,7 +50,7 @@ interface rv_if#(
     task automatic wait_handshake();
         forever begin
             @(mon_cb);
-            if (mon_cb.valid === 1)
+            if (mon_cb.ready === 1 && mon_cb.valid === 1)
                 break;
         end
     endtask
@@ -75,12 +74,12 @@ interface rv_if#(
     endtask
 
 	task automatic reset_mstr_signals();
-		mstr_cb.valid <= 'x;
+		mstr_cb.valid <= '0;
 		mstr_cb.data  <= 'x;
 	endtask
 
 	task automatic reset_slv_signals();
-		slv_cb.ready <= 'x;
+		slv_cb.ready <= '0;
 	endtask
 
     // Asynchronous ready/valid X-Propagation assertion.

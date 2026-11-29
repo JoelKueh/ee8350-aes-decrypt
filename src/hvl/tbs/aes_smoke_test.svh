@@ -34,7 +34,7 @@ task aes_smoke_test::main_phase(uvm_phase phase);
 			#10us
 			`uvm_fatal("AES_SMOKE_TEST", "timeout")
 		end
-	join
+	join_any
 	disable fork;
 
 	phase.drop_objection(this);

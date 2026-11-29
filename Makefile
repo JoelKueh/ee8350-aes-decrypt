@@ -106,12 +106,17 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 
 # ----- VCS -------------------------------------------------------------------
 
+FSDB_FILE ?= $(VCS_DIR)/$(UVM_TEST).fsdb
+
 build-vcs: $(HVL_SRCS) $(HDL_SRCS)
 	@mkdir -p $(VCS_DIR)
 	$(VCS) $(UVM_VCS_ARGS) $(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
 
 sim-vcs: build-vcs
-	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) +UVM_TESTNAME=$(UVM_TEST) -l $(VCS_DIR)/$(UVM_TEST).log
+	@printf 'fsdbDumpfile %s\nfsdbDumpvars 0 %s "+all"\nrun\nquit\n' \
+		"$(FSDB_FILE)" "$(TOP_MODULE)" > $(VCS_DIR)/dump.tcl
+	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) +UVM_TESTNAME=$(UVM_TEST) \
+		-l $(VCS_DIR)/$(UVM_TEST).log -ucli -do $(VCS_DIR)/dump.tcl
 
 # ----- Verilator -------------------------------------------------------------
 
@@ -179,4 +184,4 @@ clean:
 	@case "$(BUILD_DIR)" in \
 		""|/|.|..|./) echo "Error: Refusing to rm -rf '$(BUILD_DIR)'" >&2; exit 1 ;; \
 	esac
-	rm -rf "$(BUILD_DIR)" *.vcd
+	rm -rf "$(BUILD_DIR)"
