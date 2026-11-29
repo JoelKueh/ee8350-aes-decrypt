@@ -4,11 +4,11 @@
 // the CT and KT interfaces.
 //
 
-class aes_vsqr extends uvm_sequencer;
-	`uvm_component_utils(aes_vsqr);
+class aes_vsqr#(type CT_ITEM, type KT_ITEM) extends uvm_sequencer;
+	`uvm_component_param_utils(aes_vsqr#(CT_ITEM, KT_ITEM));
 
-	uvm_sequencer#(ct_t) ct_sqr;
-	uvm_sequencer#(kt_t) kt_sqr;
+	uvm_sequencer#(CT_ITEM) ct_sqr;
+	uvm_sequencer#(KT_ITEM) kt_sqr;
 
 	function new(string name="aes_vsqr", uvm_component parent);
 		super.new(name, parent);

@@ -31,11 +31,18 @@ package aes_env_pkg;
 		(KEYLEN == 128) ? 15 : 0;
 	// verilog_format: on
 
-    typedef logic [0:127] ct_t;
-    typedef logic [0:127] pt_t;
-    typedef logic [0:KEYLEN] kt_t;
+    typedef logic [0:     127] ct_t;
+    typedef logic [0:     127] pt_t;
+    typedef logic [0:KEYLEN-1] kt_t;
+
+	typedef virtual rv_if#(   128) txt_rv_vif_t;
+	typedef virtual rv_if#(KEYLEN) key_rv_vif_t;
 
 	`include "aes_rv_item.svh"
+
+	typedef aes_rv_item#(   128) txt_item_t;
+	typedef aes_rv_item#(KEYLEN) key_item_t;
+
 	`include "aes_rv_seq.svh"
 	`include "aes_vsqr.svh"
 	`include "aes_vseq.svh"

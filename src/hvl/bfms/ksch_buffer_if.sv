@@ -10,8 +10,8 @@
 interface ksch_buffer_if#(
     parameter int KSCH_BUFFER_DEPTH
 ) (
-    inout logic clk,
-    inout logic rst
+    inout wire clk,
+    inout wire rst
 ); 
 
     // Decrypt facing round key interfcae.

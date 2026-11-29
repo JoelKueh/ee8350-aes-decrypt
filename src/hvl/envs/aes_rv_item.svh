@@ -11,7 +11,7 @@ class aes_rv_item#(parameter int DATA_W) extends uvm_sequence_item;
 		`uvm_field_int(data, UVM_DEFAULT)
 	`uvm_object_utils_end
 
-	function new(string name);
+	function new(string name = "aes_rv_item");
 		super.new(name);
 	endfunction
 endclass

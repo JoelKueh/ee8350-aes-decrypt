@@ -9,14 +9,14 @@
 interface rv_if#(
     parameter int DATA_W
 ) (
-    inout logic clk,
-    inout logic rst
+    inout wire clk,
+    inout wire rst
 );
 
     // Signal declarations
-    logic              valid;
-    logic              ready;
-    logic [DATA_W-1:0] data;
+    wire              valid;
+    wire              ready;
+    wire [DATA_W-1:0] data;
 
     // Modport definitions
     modport mstr (
@@ -73,6 +73,15 @@ interface rv_if#(
         slv_cb.ready <= ready;
         @(slv_cb);
     endtask
+
+	task automatic reset_mstr_signals();
+		mstr_cb.valid <= 'x;
+		mstr_cb.data  <= 'x;
+	endtask
+
+	task automatic reset_slv_signals();
+		slv_cb.ready <= 'x;
+	endtask
 
     // Asynchronous ready/valid X-Propagation assertion.
     property p_rv_x_prop;

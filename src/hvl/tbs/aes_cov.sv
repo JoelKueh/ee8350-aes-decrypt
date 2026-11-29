@@ -4,6 +4,7 @@
 //
 
 module aes_cov (
+	input wire clk
 );
 
     // Define saturating cycle count trackers for transaction progress.

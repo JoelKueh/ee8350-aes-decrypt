@@ -3,15 +3,15 @@
 // Ready/valid interface monitor for ct and kt interfaces.
 //
 
-class aes_rv_mon#(type REQ) extends uvm_monitor;
-	`uvm_component_param_utils(aes_rv_mon#(REQ))
+class aes_rv_mon#(type REQ, type VIF) extends uvm_monitor;
+	`uvm_component_param_utils(aes_rv_mon#(REQ, VIF))
 
-	virtual rv_if rv_vif;
+	VIF rv_vif;
 
 	uvm_analysis_port#(REQ) mon_ap;
 
 	extern function new(string name, uvm_component parent);
-	extern virtual task build_phase(uvm_phase phase);
+	extern virtual function void build_phase(uvm_phase phase);
 	extern virtual task run_phase(uvm_phase phase);
 endclass
 
@@ -21,13 +21,13 @@ function aes_rv_mon::new(string name, uvm_component parent);
 endfunction
 
 // run_phase: Build phase, read the vif from the configdb
-task aes_rv_mon::build_phase(uvm_phase phase);
+function void aes_rv_mon::build_phase(uvm_phase phase);
 	super.build_phase(phase);
 
-	if (!uvm_config_db#(virtual rv_if)::get(this, "", "rv_vif", rv_vif)) begin
+	if (!uvm_config_db#(VIF)::get(this, "", "rv_vif", rv_vif)) begin
 		`uvm_fatal("AES_RV_DRV", "uvm_config_db::get failed for rv_vif")
 	end
-endtask
+endfunction
 
 // run_phase: Drive text on the ready/valid interface.
 task aes_rv_mon::run_phase(uvm_phase phase);

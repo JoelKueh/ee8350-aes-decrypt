@@ -7,7 +7,7 @@ SHELL       := /bin/zsh
 
 # Basic Configuration
 TOP_MODULE ?= aes_tb
-UVM_TEST   ?= aes_base_test
+UVM_TEST   ?= aes_smoke_test
 BUILD_DIR  ?= build
 VCS_DIR    := $(BUILD_DIR)/vcs/$(TOP_MODULE)
 VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)
@@ -37,9 +37,9 @@ HVL_INC_DIRS := $(shell find $(HVL_DIR) -type d)
 DPI_DIRS := $(DPI_DIR)/Decrypt128 \
 			$(DPI_DIR)/Decrypt192 \
 			$(DPI_DIR)/Decrypt256
-DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi.so \
-			$(DPI_DIR)/Decrypt192/libDecrypt192_dpi.so \
-			$(DPI_DIR)/Decrypt256/libDecrypt256_dpi.so
+DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
+			$(DPI_DIR)/Decrypt192/libDecrypt192_dpi \
+			$(DPI_DIR)/Decrypt256/libDecrypt256_dpi
 
 # Source Filelist Configuration
 SPC_SRCS := $(wildcard $(SPC_DIR)/*.cpp)
@@ -63,6 +63,7 @@ HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/decrypt.sv \
             $(HDL_DIR)/aes_decrypt$(AES_MODE).sv
 HVL_SRCS := $(HVL_DIR)/bfms/ksch_buffer_if.sv \
+			$(HVL_DIR)/bfms/sync_reset_bfm.sv \
 			$(HVL_DIR)/bfms/rv_if.sv \
 			$(DPI_DIR)/Decrypt128/Decrypt128_dpi_pkg.sv \
             $(DPI_DIR)/Decrypt192/Decrypt192_dpi_pkg.sv \
@@ -71,6 +72,7 @@ HVL_SRCS := $(HVL_DIR)/bfms/ksch_buffer_if.sv \
 			$(HVL_DIR)/tbs/aes_adapter.sv \
 			$(HVL_DIR)/tbs/aes_cov.sv \
 			$(HVL_DIR)/tbs/aes_sva.sv \
+			$(HVL_DIR)/tbs/aes_test_pkg.sv \
 			$(HVL_DIR)/tbs/aes_tb.sv
 
 
@@ -89,8 +91,7 @@ UVM_VCS_ARGS       := -kdb -full64 -cm line+cond+fsm -Mupdate +v2k -sverilog \
 					  -timescale=1ns/10ps +incdir+${UVM_VCS_HOME}/src ${UVM_VCS_HOME}/src/uvm.sv \
 					  $(foreach d,$(HVL_INC_DIRS),+incdir+$(d)) \
 					  ${UVM_VCS_HOME}/src/dpi/uvm_dpi.cc -CFLAGS -DVCS -l ${VCS_DIR}/compile.log \
-					  -debug_access+all -Mdir=$(VCS_DIR)/csrc -o $(VCS_DIR)/simv \
-					  $(VCS_DPI_ARGS)
+					  -debug_access+all -Mdir=$(VCS_DIR)/csrc -o $(VCS_DIR)/simv
 UVM_VERILATOR_HOME := ./subrepos/uvm-verilator
 UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --output-split 5000 \
 					  --output-split-cfuncs 500 -MAKEFLAGS "OBJCACHE=ccache OPT_FAST=-O0 \
@@ -98,7 +99,7 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 					  $(foreach d,$(HVL_INC_DIRS),-I$(d)) \
 					  ${UVM_VERILATOR_HOME}/src/uvm.sv ${UVM_VERILATOR_HOME}/src/dpi/uvm_dpi.cc \
 					  -Wno-ASCRANGE --Mdir $(VL_DIR)/obj_dir -Wno-fatal -LDFLAGS "$(VL_DPI_ARGS)" \
-					  --vpi
+					  --vpi --debugi-V3Param 9
 
 .DEFAULT_GOAL := sim-vl
 .PHONY: build-vcs sim-vcs build-vl sim-vl dpv gen-formal gen-dpi clean
@@ -110,7 +111,7 @@ build-vcs: $(HVL_SRCS) $(HDL_SRCS)
 	$(VCS) $(UVM_VCS_ARGS) $(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
 
 sim-vcs: build-vcs
-	./$(VCS_DIR)/simv +UVM_TESTNAME=$(UVM_TEST) -l $(VCS_DIR)/$(UVM_TEST).log
+	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) +UVM_TESTNAME=$(UVM_TEST) -l $(VCS_DIR)/$(UVM_TEST).log
 
 # ----- Verilator -------------------------------------------------------------
 

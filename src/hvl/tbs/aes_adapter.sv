@@ -45,13 +45,13 @@ module aes_adapter#(
 
     // Parameterizable DUT instantiation
     generate
-        if (KEYLEN == 128) begin
+        if (KEYLEN == 128) begin : decrypt128
             aes_decrypt128 dut (.*);
-        end else if (KEYLEN == 192) begin
+        end else if (KEYLEN == 192) begin : decrypt192
             aes_decrypt192 dut (.*);
-        end else if (KEYLEN == 256) begin
+        end else if (KEYLEN == 256) begin : decrypt256
             aes_decrypt256 dut (.*);
-        end else begin
+        end else begin : decryptInvalid
             initial begin
                 `uvm_fatal("CONFIGURATION", $sformatf("Invalid keylength: KEYLEN=%d", KEYLEN))
             end

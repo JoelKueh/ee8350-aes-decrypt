@@ -4,7 +4,7 @@
 //
 
 class aes_rv_seq#(type REQ) extends uvm_sequence#(REQ);
-    `uvm_component_param_utils(aes_rv_seq#(REQ))
+    `uvm_object_param_utils(aes_rv_seq#(REQ))
 
 	REQ items[];
 
@@ -21,11 +21,9 @@ endfunction
 task aes_rv_seq::body();
 	for (int i = 0; i < items.size(); i++) begin
 		items[i] = REQ::type_id::create($sformatf("item_%0d", i));
-
-		if (!std::randomize(items[i])) begin
+		if (!items[i].randomize()) begin
 			`uvm_fatal("AES_RV_SEQ", "Randomization failed for item in aes_rv_seq")
 		end
-
 		start_item(items[i]);
 		finish_item(items[i]);
 	end
