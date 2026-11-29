@@ -24,10 +24,22 @@ export AES_MODE
 
 # Source Directory Configuration
 SPC_DIR := $(realpath src/model/codegen/lib/aes_$(AES_MODE)/standalone)
+DPI_DIR := $(realpath src/model/codegen/dll)
 DPV_DIR := $(realpath src/dpv)
 FPV_DIR := $(realpath src/fpv)
 HDL_DIR := $(realpath src/hdl)
 HVL_DIR := $(realpath src/hvl)
+
+# Include Directory Configuration
+HVL_INC_DIRS := $(shell find $(HVL_DIR) -type d)
+
+# DPI Source Configuration
+DPI_DIRS := $(DPI_DIR)/Decrypt128 \
+			$(DPI_DIR)/Decrypt192 \
+			$(DPI_DIR)/Decrypt256
+DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi.so \
+			$(DPI_DIR)/Decrypt192/libDecrypt192_dpi.so \
+			$(DPI_DIR)/Decrypt256/libDecrypt256_dpi.so
 
 # Source Filelist Configuration
 SPC_SRCS := $(wildcard $(SPC_DIR)/*.cpp)
@@ -52,19 +64,41 @@ HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/aes_decrypt$(AES_MODE).sv
 HVL_SRCS := $(HVL_DIR)/bfms/ksch_buffer_if.sv \
 			$(HVL_DIR)/bfms/rv_if.sv \
-			$(HVL_DIR)/tbs/aes_core_adapter.sv \
+			$(DPI_DIR)/Decrypt128/Decrypt128_dpi_pkg.sv \
+            $(DPI_DIR)/Decrypt192/Decrypt192_dpi_pkg.sv \
+            $(DPI_DIR)/Decrypt256/Decrypt256_dpi_pkg.sv \
+			$(HVL_DIR)/envs/aes_env_pkg.sv \
+			$(HVL_DIR)/tbs/aes_adapter.sv \
+			$(HVL_DIR)/tbs/aes_cov.sv \
+			$(HVL_DIR)/tbs/aes_sva.sv \
 			$(HVL_DIR)/tbs/aes_tb.sv
 
+
+# Flags for including the different DPI modules
+VCS_DPI_ARGS := -sv_lib $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
+				-sv_lib $(DPI_DIR)/Decrypt192/libDecrypt192_dpi \
+				-sv_lib $(DPI_DIR)/Decrypt256/libDecrypt256_dpi
+VL_DPI_ARGS  := $(foreach d,$(DPI_DIRS),-L$(d)) \
+				-Wl,--no-as-needed \
+				$(foreach lib,$(DPI_LIBS),-l:$(notdir $(lib))) \
+				$(foreach d,$(DPI_DIRS),-Wl,-rpath,$(d))
+
 # Flags for running with different toolchains
+UVM_VCS_HOME       := ${UVM_HOME}
 UVM_VCS_ARGS       := -kdb -full64 -cm line+cond+fsm -Mupdate +v2k -sverilog \
-					  -timescale=1ns/10ps +incdir+${UVM_HOME}/src ${UVM_HOME}/src/uvm.sv \
-					  ${UVM_HOME}/src/dpi/uvm_dpi.cc -CFLAGS -DVCS -l ${VCS_DIR}/compile.log \
-					  -debug_access+all -Mdir=$(VCS_DIR)/csrc -o $(VCS_DIR)/simv
+					  -timescale=1ns/10ps +incdir+${UVM_VCS_HOME}/src ${UVM_VCS_HOME}/src/uvm.sv \
+					  $(foreach d,$(HVL_INC_DIRS),+incdir+$(d)) \
+					  ${UVM_VCS_HOME}/src/dpi/uvm_dpi.cc -CFLAGS -DVCS -l ${VCS_DIR}/compile.log \
+					  -debug_access+all -Mdir=$(VCS_DIR)/csrc -o $(VCS_DIR)/simv \
+					  $(VCS_DPI_ARGS)
+UVM_VERILATOR_HOME := ./subrepos/uvm-verilator
 UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --output-split 5000 \
 					  --output-split-cfuncs 500 -MAKEFLAGS "OBJCACHE=ccache OPT_FAST=-O0 \
-					  OPT_SLOW=-O0" -LDFLAGS "-fuse-ld=lld" -I${UVM_HOME}/src \
-					  ${UVM_HOME}/src/uvm.sv ${UVM_HOME}/src/dpi/uvm_dpi.cc \
-					  --Mdir $(VL_DIR)/obj_dir -Wno-fatal
+					  OPT_SLOW=-O0" -LDFLAGS "-fuse-ld=lld" -I${UVM_VERILATOR_HOME}/src \
+					  $(foreach d,$(HVL_INC_DIRS),-I$(d)) \
+					  ${UVM_VERILATOR_HOME}/src/uvm.sv ${UVM_VERILATOR_HOME}/src/dpi/uvm_dpi.cc \
+					  -Wno-ASCRANGE --Mdir $(VL_DIR)/obj_dir -Wno-fatal -LDFLAGS "$(VL_DPI_ARGS)" \
+					  --vpi
 
 .DEFAULT_GOAL := sim-vl
 .PHONY: build-vcs sim-vcs build-vl sim-vl dpv gen-formal gen-dpi clean
@@ -82,16 +116,16 @@ sim-vcs: build-vcs
 
 build-vl: $(HVL_SRCS) $(HDL_SRCS)
 	@mkdir -p $(VL_DIR)
-	$(VERILATOR) $(UVM_VERILATOR_ARGS) $(HDL_SRCS) $(HVL_SRCS) --top-module $(TOP_MODULE)
+	@$(VERILATOR) $(UVM_VERILATOR_ARGS) $(HDL_SRCS) $(HVL_SRCS) --top-module $(TOP_MODULE)
 
 sim-vl: build-vl
-	./$(VL_DIR)/obj_dir/V$(TOP_MODULE) +UVM_TESTNAME=$(UVM_TEST) | tee $(VL_DIR)/$(UVM_TEST).log
+	@./$(VL_DIR)/obj_dir/V$(TOP_MODULE) +UVM_TESTNAME=$(UVM_TEST) | tee $(VL_DIR)/$(UVM_TEST).log
 
 # ----- VCF / HECTOR ----------------------------------------------------------
 
 dpv:
 	@mkdir -p $(BUILD_DIR)/vcf
-	cd "$(BUILD_DIR)/vcf" && \
+	@cd "$(BUILD_DIR)/vcf" && \
 	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
 	$(VCF) -fmode DPV -batch -output_log_file vcf.log -f $(realpath $(VCF_TCL))
 
@@ -102,6 +136,41 @@ gen-formal:
 
 gen-dpi:
 	cd src/model && cd "$$(pwd -P)" && QT_QPA_PLATFORM=offscreen matlab -batch "gen_dpi"
+
+# ----- Lint/Ctags ------------------------------------------------------------
+
+LINT_FILE ?= ./$(BUILD_DIR)/lint.vc
+CTAGS := /usr/bin/ctags
+
+tags:
+	$(CTAGS) -R \
+		--languages=SystemVerilog \
+		--langmap=SystemVerilog:.sv.svh.v.vh \
+		--systemverilog-kinds=+all \
+		--extras=+q \
+		--fields=+iaS \
+		--exclude=$(BUILD_DIR) \
+		--exclude=refs \
+		--exclude=docs \
+		-f tags \
+		src $(UVM_HOME)/src
+	@echo "Generated tags"
+
+lint-file:
+	@mkdir -p $(BUILD_DIR)
+	@( \
+		printf "%s\n" \
+			"--timing" \
+			"--timescale 1ns/10ps" \
+			"-Wno-fatal" \
+			"+incdir+$(UVM_HOME)/src"; \
+		find $(HDL_DIR) $(HVL_DIR) -type d -exec printf "+incdir+%s\n" {} +; \
+		printf "%s\n" \
+			"$(UVM_HOME)/src/uvm.sv" \
+			$(HDL_SRCS) \
+			$(HVL_SRCS); \
+	) > $(LINT_FILE)
+	@echo "Generated $(LINT_FILE)"
 
 # ----- Cleanup ---------------------------------------------------------------
 

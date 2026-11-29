@@ -1,10 +1,12 @@
-// aes_core_adapter.sv
+// aes_adapter.sv
 //
 // Adapter for the AES core. Bridges the interfaces used by the agents to the
-// wire definitions used by teh DUT.
+// wire definitions used by the DUT.
 //
 
-module aes_core_wrapper#(
+`include "uvm_macros.svh"
+
+module aes_adapter#(
     parameter int KEYLEN
 ) (
     input wire clk,
@@ -15,10 +17,12 @@ module aes_core_wrapper#(
     ksch_buffer_if.dut m_ksch_buffer
 );
 
+	import uvm_pkg::*;
+
     // Glue wire instantiation
-    wire [0:127] kt;
-    wire         kt_vld;
-    wire         kt_rdy;
+    wire [0:KEYLEN-1] kt;
+    wire              kt_vld;
+    wire              kt_rdy;
     
     wire [0:127] ct;
     wire         ct_vld;
@@ -28,16 +32,16 @@ module aes_core_wrapper#(
     wire         pt_vld;
 
     // Interface assignment
-    assign kt     = kt.data;
-    assign kt_vld = kt.valid;
-    assign kt.ready = kt_rdy;
+	assign kt     = m_kt.data;
+	assign kt_vld = m_kt.valid;
+	assign m_kt.ready = kt_rdy;
 
-    assign ct     = ct.data;
-    assign ct_vld = ct.valid;
-    assign ct.ready = ct_rdy;
+	assign ct     = m_ct.data;
+	assign ct_vld = m_ct.valid;
+	assign m_ct.ready = ct_rdy;
 
-    assign pt     = pt.data;
-    assign pt_vld = pt.valid;
+	assign m_pt.data  = pt;
+	assign m_pt.valid = pt_vld;
 
     // Parameterizable DUT instantiation
     generate
@@ -49,7 +53,7 @@ module aes_core_wrapper#(
             aes_decrypt256 dut (.*);
         end else begin
             initial begin
-                `uvm_fatal("CONFIGURATION", $sformat("Invalid keylength: KEYLEN=%d", KEYLEN))
+                `uvm_fatal("CONFIGURATION", $sformatf("Invalid keylength: KEYLEN=%d", KEYLEN))
             end
         end
     endgenerate

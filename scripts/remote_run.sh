@@ -25,7 +25,7 @@ rsync "${RSYNC_FLAGS[@]}" --delete \
   --exclude='interface/' \
   --exclude='*.mat' \
   --exclude='*.mldatx' \
-  ./ "${REMOTE}:${REMOTE_DIR}/"
+  ./ "${REMOTE}:${REMOTE_DIR}/" &>/dev/null
 
 # Run the command on the remote directory
 set +e
@@ -41,6 +41,6 @@ rsync "${RSYNC_FLAGS[@]}" \
   --exclude='simv.daidir/' \
   --exclude='obj_dir/' \
   --exclude='vcst_rtdb/' \
-  "${REMOTE}:${REMOTE_DIR}/build/" ./build/
+  "${REMOTE}:${REMOTE_DIR}/build/" ./build/ &>/dev/null
 
 exit "${STATUS}"

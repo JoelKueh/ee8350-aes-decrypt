@@ -1,4 +1,3 @@
-%% Generate HECTOR-friendly C++ for KeyExpand, Encrypt, and Decrypt
 clear; clc;
 
 addpath('src');
