@@ -1,3 +1,4 @@
 .nvim
 build
 src/model/codegen
+tags

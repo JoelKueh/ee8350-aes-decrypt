@@ -16,12 +16,12 @@ interface ksch_buffer_if#(
 
     // Decrypt facing round key interfcae.
     logic [127:0] rkey_decrypt;
-    logic         rkey_vld;
+    logic         rkey_vld_decrypt;
     logic         next_rkey_decrypt;
 
     // Expand facing round key interfcae.
     logic [127:0] rkey_keyexp;
-    logic [127:0] rkey_vld_keyexp;
+    logic         rkey_vld_keyexp;
 
     // Modport definitions
     modport dut (
