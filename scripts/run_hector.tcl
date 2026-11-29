@@ -42,7 +42,8 @@ if {$AES_MODE eq "128"} {
 }
 
 # HECTOR uses number of edges and not cycles.
-proc cyc {n} { expr {2 * $n - 1} }
+proc cyc_in  {n} { expr {2 * $n - 1} }; # Odd phase: drive inputs
+proc cyc_out {n} { expr {2 * $n} };     # Even phase: observe outputs
 
 proc compile_spec {} {
 	create_design -name spec -top hector_wrapper
@@ -60,22 +61,31 @@ proc compile_impl {} {
 proc ual {} {
 	# Drive kt_vld and ct_vld for 1 cycle, low everywhere else
 	for {set c 1} {$c <= $::PT_CYCLE} {incr c} {
-		assume impl.rst([cyc $c])    == [expr {$c == 1 ? 1 : 0}]
-		assume impl.kt_vld([cyc $c]) == [expr {$c == $::KT_CYCLE ? 1 : 0}];
-		assume impl.ct_vld([cyc $c]) == [expr {$c == $::CT_CYCLE ? 1 : 0}];
+		set rst_v [expr {$c == 1 ? 1 : 0}]
+		set kt_v  [expr {$c == $::KT_CYCLE ? 1 : 0}]
+		set ct_v  [expr {$c == $::CT_CYCLE ? 1 : 0}]
+
+		assume impl.rst(   [cyc_in  $c]) == $rst_v
+		assume impl.rst(   [cyc_out $c]) == $rst_v
+		assume impl.kt_vld([cyc_in  $c]) == $kt_v
+		assume impl.kt_vld([cyc_out $c]) == $kt_v
+		assume impl.ct_vld([cyc_in  $c]) == $ct_v
+		assume impl.ct_vld([cyc_out $c]) == $ct_v
 	}
 
 	# Assume matching inputs on the proper cycle
-	assume spec.K(1) == impl.kt([cyc $::KT_CYCLE])
-	assume spec.C(1) == impl.ct([cyc $::CT_CYCLE])
+	assume spec.K(1) == impl.kt([cyc_in  $::KT_CYCLE])
+	assume spec.K(1) == impl.kt([cyc_out $::KT_CYCLE])
+	assume spec.C(1) == impl.ct([cyc_in  $::CT_CYCLE])
+	assume spec.C(1) == impl.ct([cyc_out $::CT_CYCLE])
 
 	# Sanity check lemmas for accepted inputs and valid output
-	lemma kt_accepted = (impl.kt_rdy([cyc $::KT_CYCLE]) == 1)
-	lemma ct_accepted = (impl.ct_rdy([cyc $::CT_CYCLE]) == 1)
-	lemma pt_valid    = (impl.pt_vld([cyc $::PT_CYCLE]) == 1)
+	lemma kt_accepted = (impl.kt_rdy([cyc_in  $::KT_CYCLE]) == 1)
+	lemma ct_accepted = (impl.ct_rdy([cyc_in  $::CT_CYCLE]) == 1)
+	lemma pt_valid    = (impl.pt_vld([cyc_out $::PT_CYCLE]) == 1)
 
 	# Most important lemma for equivalent plaintext
-	lemma pt_eq = (spec.P(1) == impl.pt([cyc $::PT_CYCLE]))
+	lemma pt_eq = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
 }
 
 set_user_assumes_lemmas_procedure "ual"
