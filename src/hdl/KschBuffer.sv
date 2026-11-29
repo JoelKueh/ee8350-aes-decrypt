@@ -105,7 +105,7 @@ module KschBuffer(
 			if (next_rkey)
 			begin
 				if (rd_addr_cnt == 0) rd_addr_cnt <= nr;
-				else rd_addr_cnt--;
+				else rd_addr_cnt <= rd_addr_cnt - 4'd1;
 			end
 		end
 	end
@@ -119,7 +119,7 @@ module KschBuffer(
 			if (rkey_vld_in)
 			begin
 				if (wr_addr_cnt == nr) wr_addr_cnt <= 0;
-				else wr_addr_cnt++;
+				else wr_addr_cnt <= wr_addr_cnt + 4'd1;
 			end
 		end
 	end
