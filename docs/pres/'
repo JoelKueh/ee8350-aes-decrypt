@@ -1,0 +1,170 @@
+#import "@preview/touying:0.6.1": *
+#import themes.metropolis: *
+#import "theme.typ": *
+
+#show raw: set text(size: 9.3pt)
+#show raw.where(block: true): it => block(
+  fill: luma(240),
+  inset: 4pt,
+  radius: 4pt,
+  width: 100%,
+  it
+)
+
+#show: metropolis-theme.with(
+  aspect-ratio: "16-9",
+  footer: self => self.info.institution,
+  config-page(
+    header: self => {
+      set align(top)
+      block(
+        width: 100%,
+        fill: umn-maroon,
+        inset: (x: 1.5em, y: 0.7em),
+        text(fill: white, weight: "semibold", size: 1.1em, utils.display-current-heading(level: 2)),
+      )
+    },
+  ),
+  config-info(
+    title: [EE8350 Project Report: AES Decryption],
+    author: [Joel Kuehne],
+    date: datetime.today(),
+    institution: [University of Minnesota],
+  ),
+  config-colors(
+    primary: umn-maroon,
+    primary-light: umn-maroon.lighten(85%),
+    secondary: umn-maroon,
+    neutral-lightest: umn-off-white,
+    neutral-darkest: umn-dark-gray,
+  ),
+)
+
+#show strong: set text(fill: umn-dark-gray, weight: "bold")
+
+#title-slide()
+
+== Introduction: AES Decryption Core
+
+#components.side-by-side(
+  columns: (1fr, 1.3fr),
+  gutter: 1.5em,
+  [
+    - Symmetric-key decryption
+
+    - Three components:
+      - Decryption Engine
+      - Key Expander
+      - Key Schedule Buffer
+
+    - Supports 128, 192, and 256-bit keys
+
+    - Iterative design
+  ],
+  figure(
+    image("./drawio/whole.drawio.png", width: 100%),
+    caption: [AES Decryption Core Block Diagram]
+  )
+)
+
+== Introduction: AES Decryption Math
+
+#figure(
+  image("./drawio/decrypt.drawio.png", width: 80%),
+  caption: [Decryption Engine Block Diagram]
+)
+
+== Introduction: AES Decryption Timing
+
+#figure(
+  image("./images/timing.png", width: 80%),
+  caption: [AES Decryption Core Timing Diagram]
+)
+
+== Verification Plan
+
+#components.side-by-side(
+  columns: (1fr, 1fr),
+  gutter: 1.5em,
+  [
+- *Compile-time parameterization:*
+  - 128, 192, and 256-bit configs
+
+- *Verification Approach:*
+  - SVA for timing and control
+  - MATLAB Golden Model for correctness
+  - Functional Coverage for LUTs and reset FSM states
+  ],
+  [t]
+)
+
+== Verification Strategy: Testbench Architecture
+
+
+== Interface Verification: Assertions & Formal
+
+#components.side-by-side(
+  columns: (1.1fr, 1fr),
+  gutter: 1.5em,
+  [
+- *X-Propagation Guards (SVA)*
+  - Output data known whenever valid is asserted:
+    - `pt` on `pt_vld`
+    - `rkey_decrypt` on `rkey_vld_decrypt`
+    - `rkey_keyexp` on `rkey_vld_keyexp`
+
+- *Key Schedule Buffer LIFO Ordering*
+  - Round keys popped on `rkey_decrypt` in exact reverse of `rkey_keyexp`
+
+- *Synchronous Warm Reset*
+  - Expander & Decrypt FSMs return to state `0`
+  - Stored keys and ciphertext dropped on reset
+  ],
+  [t]
+)
+
+== Mathematical Correctness: MATLAB Golden Model
+
+#components.side-by-side(
+  columns: (1fr, 1.2fr),
+  gutter: 1.5em,
+  [
+- *Behavioral Reference Checking*
+  - Compares DUT plaintext and intermediate round keys against MATLAB model
+
+- *Standard Known-Answer Vectors*
+  - FIPS-197
+  - NIST SP 800-38A
+  - AESAVS
+
+- *Covered Submodules*
+  - Decryption Engine & Key Expander
+  - S-box / InvS-box transformations
+  ],
+  [t]
+)
+
+== Current Progress & Next Steps
+
+#components.side-by-side(
+  columns: (1fr, 1fr),
+  gutter: 2em,
+  [
+*Working Now*
+- Testbench architecture & simulation flow
+- Golden MATLAB behavioral model
+- Formal verification & interface assertions
+  - X-propagation checks
+  - Key buffer LIFO ordering
+  ],
+  [
+*Remaining Work*
+- *LUT Functional Coverage:*
+  - 256 explicit bins per byte lane on `inv_shiftrows_out` & `rot_word_out`
+- *Control-Signal Stress (CRV):*
+  - Synchronous warm reset across all round FSM states (11, 13, 15)
+  - Back-to-back pre/post-reset transactions
+- *Full Regression:*
+  - Sign-off across 128, 192, and 256-bit configs
+  ]
+)
