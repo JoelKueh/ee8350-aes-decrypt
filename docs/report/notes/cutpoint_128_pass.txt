@@ -1,0 +1,754 @@
+[joel@fedora]~/s/u/f/ee8350-aes-decode (master)% ./scripts/remote_run.sh make dpv PROOF_MODE=cutpoint SCHED_MODE=strict
+Note: DISPLAY is not set, GUI view commands are disabled.
+
+                                   VC Static
+
+               Version X-2025.06-SP2 for linux64 - Dec 03, 2025
+
+                    Copyright (c) 2010 - 2025 Synopsys, Inc.
+   This software and the associated documentation are proprietary to Synopsys,
+ Inc. This software may only be used in accordance with the terms and conditions
+ of a written license agreement with Synopsys, Inc. All other use, reproduction,
+   or distribution of this software is strictly prohibited.  Licensed Products
+     communicate with Synopsys servers for the purpose of providing software
+    updates, detecting software piracy and verifying that customers are using
+    Licensed Products in conformity with the applicable License Key for such
+  Licensed Products. Synopsys will use information gathered in connection with
+    this process to deliver software updates and pursue software pirates and
+                                   infringers.
+
+ Inclusivity & Diversity - Visit SolvNetPlus to read the "Synopsys Statement on
+            Inclusivity and Diversity" (Refer to article 000036315 at
+                        https://solvnetplus.synopsys.com)
+
+PROGRESS_UPDATE: Running: (2026-12-13 21:34:10)   4.00s (Session active)
+vcf> ERROR: [2026-12-13 21:34:11 CST] Unable to check out license feature (VC-FORMAL-DPV-BASE-SH) status: -5.
+No such feature exists.
+Feature:       VC-FORMAL-DPV-BASE-SH
+License path:  27020@synopsys.ece.umn.edu:
+FlexNet Licensing error:-5,234
+[2026-12-13 21:34:11 CST] License feature checked out: VC-FORMAL-DPV-ELITE-SH
+[2026-12-13 21:34:11 CST] License feature checked out: Hector
+INFO: Storing temporary files in directory '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector'.
+vcf> # =============================================================================
+# Synopsys VCF DPV (HECTOR) Runner for AES Decryption Core
+# Usage:
+#   AES_MODE={128/192/256} PROOF_MODE={lemma/cutpoint} \
+#   SCHED_MODE={strict/generic} STAGE={all/keyexp/decrypt} \
+#       vcf -fmode DPV -batch -f scripts/run_hector.tcl
+# =============================================================================
+set SPC_DIR    $::env(SPC_DIR)
+/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone
+set SPC_SRCS   $::env(SPC_SRCS)
+/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_terminate.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/KeyExpand.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Decrypt.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_data.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Encrypt.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_initialize.cpp
+set DPV_SRCS   $::env(DPV_SRCS)
+/home/kuehn348/src/ee8350/aes-decode-remote/src/dpv/aes_hector_top.cpp
+set HDL_SRCS   $::env(HDL_SRCS)
+/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/generic/generic_muxfx.v /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/gfmul.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/Sbox.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvSbox.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/RotWord.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/SubWord.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvAddRoundKey.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvShiftRows.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvSubBytes.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvMixCol_slice.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvMixColumns.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KschBuffer.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand128.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand192.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand256.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/decrypt.sv /home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/aes_decrypt128.sv
+set AES_MODE   $::env(AES_MODE)
+128
+set PROOF_MODE [expr {[info exists ::env(PROOF_MODE)] ? $::env(PROOF_MODE) : "cutpoint"}]
+cutpoint
+set SCHED_MODE [expr {[info exists ::env(SCHED_MODE)] ? $::env(SCHED_MODE) : "strict"}]
+strict
+set STAGE      [expr {[info exists ::env(STAGE)]      ? $::env(STAGE)      : "all"}]
+all
+set AES_TOP    "aes_decrypt${AES_MODE}"
+aes_decrypt128
+set OUT_DIR    "build/vcf"
+build/vcf
+file mkdir $OUT_DIR
+# Map AES_MODE to round count and strict-schedule cycle parameters
+if {$AES_MODE eq "128"} {
+	set NUM_ROUNDS 10
+	set KT_CYCLE   2
+	set CT_CYCLE   13
+	set PT_CYCLE   24
+	set MAX_CYCLE  30
+} elseif {$AES_MODE eq "192"} {
+	set NUM_ROUNDS 12
+	set KT_CYCLE   2
+	set CT_CYCLE   15
+	set PT_CYCLE   28
+	set MAX_CYCLE  34
+} elseif {$AES_MODE eq "256"} {
+	set NUM_ROUNDS 14
+	set KT_CYCLE   2
+	set CT_CYCLE   17
+	set PT_CYCLE   32
+	set MAX_CYCLE  38
+} else {
+	error "Unsupported AES_MODE=$AES_MODE (use 128, 192, or 256)"
+}
+30
+# HECTOR uses half-cycle phases (edges) rather than full clock cycles
+proc cyc_in  {n} { expr {2 * $n - 1} }; # Odd phase: drive inputs
+proc cyc_out {n} { expr {2 * $n} };     # Even phase: observe outputs
+proc compile_spec {} {
+	create_design -name spec -top hector_wrapper
+	cppan -m64 -I$::SPC_DIR -DAES_NUM_ROUNDS=$::NUM_ROUNDS {*}$::SPC_SRCS {*}$::DPV_SRCS
+	compile_design spec
+}
+proc compile_impl {} {
+	create_design -name impl -top $::AES_TOP -clock clk
+	vcs -sverilog -timescale=1ns/10ps {*}$::HDL_SRCS
+	set_cutpoint rkey_decrypt
+	set_cutpoint decrypt_u.State
+	compile_design impl
+}
+# Track generated lemma names for simcex
+set SUB_LEMMAS {}
+# =============================================================================
+# Input/Output Schedules
+# =============================================================================
+proc ual_strict {} {
+	for {set c 1} {$c <= $::PT_CYCLE} {incr c} {
+		set rst_v [expr {$c == 1 ? 1 : 0}]
+		set kt_v  [expr {$c == $::KT_CYCLE ? 1 : 0}]
+		set ct_v  [expr {$c == $::CT_CYCLE ? 1 : 0}]
+		assume impl.rst(   [cyc_in  $c]) == $rst_v
+		assume impl.rst(   [cyc_out $c]) == $rst_v
+		assume impl.kt_vld([cyc_in  $c]) == $kt_v
+		assume impl.kt_vld([cyc_out $c]) == $kt_v
+		assume impl.ct_vld([cyc_in  $c]) == $ct_v
+		assume impl.ct_vld([cyc_out $c]) == $ct_v
+	}
+	assume spec.K(1) == impl.kt([cyc_in  $::KT_CYCLE])
+	assume spec.K(1) == impl.kt([cyc_out $::KT_CYCLE])
+	assume spec.C(1) == impl.ct([cyc_in  $::CT_CYCLE])
+	assume spec.C(1) == impl.ct([cyc_out $::CT_CYCLE])
+}
+proc ual_generic {} {
+	assume impl.rst([cyc_in  1]) == 1
+	assume impl.rst([cyc_out 1]) == 1
+	assume impl.kt_vld([cyc_in  1]) == 0
+	assume impl.kt_vld([cyc_out 1]) == 0
+	assume impl.ct_vld([cyc_in  1]) == 0
+	assume impl.ct_vld([cyc_out 1]) == 0
+	for {set c 2} {$c <= $::MAX_CYCLE} {incr c} {
+		set ci [cyc_in  $c]
+		set co [cyc_out $c]
+		assume impl.rst($ci) == 0
+		assume impl.rst($co) == 0
+		assume impl.kt_vld($co) == impl.kt_vld($ci)
+		assume impl.ct_vld($co) == impl.ct_vld($ci)
+		assume impl.kt($co)     == impl.kt($ci)
+		assume impl.ct($co)     == impl.ct($ci)
+		assume (impl.kt_vld($ci) == 1) -> (impl.kt_rdy($ci) == 1)
+		assume (impl.ct_vld($ci) == 1) -> (impl.ct_rdy($ci) == 1)
+		assume (impl.kt_vld($ci) == 1) -> (impl.kt($ci) == spec.K(1))
+		assume (impl.ct_vld($ci) == 1) -> (impl.ct($ci) == spec.C(1))
+	}
+}
+# =============================================================================
+# Proof Strategies (Lemma vs. Cutpoint)
+# =============================================================================
+proc ual_lemma {} {
+	global SUB_LEMMAS
+	set SUB_LEMMAS {}
+	ual_${::SCHED_MODE}
+	if {$::SCHED_MODE eq "strict"} {
+		if {$::STAGE eq "all" || $::STAGE eq "keyexp"} {
+			lemma rk_0_eq = (spec.RK_0(1) == impl.rkey_keyexp([cyc_in $::KT_CYCLE]))
+			lappend SUB_LEMMAS rk_0_eq
+			for {set r 1} {$r <= $::NUM_ROUNDS} {incr r} {
+				set c [expr {$::KT_CYCLE + $r - 1}]
+				set lname "rk_${r}_eq"
+				lemma $lname = (spec.RK_${r}(1) == impl.rkey_keyexp([cyc_out $c]))
+				lappend SUB_LEMMAS $lname
+			}
+			lemma kt_accepted = (impl.kt_rdy([cyc_in $::KT_CYCLE]) == 1)
+			lappend SUB_LEMMAS kt_accepted
+		}
+		if {$::STAGE eq "all" || $::STAGE eq "decrypt"} {
+			for {set r 0} {$r < $::NUM_ROUNDS} {incr r} {
+				set c [expr {$::CT_CYCLE + $r}]
+				set lname "state_${r}_eq"
+				lemma $lname = (spec.STATE_${r}(1) == impl.decrypt_u.State([cyc_out $c]))
+				lappend SUB_LEMMAS $lname
+			}
+			lemma ct_accepted = (impl.ct_rdy([cyc_in  $::CT_CYCLE]) == 1)
+			lemma pt_valid    = (impl.pt_vld([cyc_out $::PT_CYCLE]) == 1)
+			lemma pt_eq       = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
+			lappend SUB_LEMMAS ct_accepted pt_valid pt_eq
+		}
+	} else {
+		for {set c 2} {$c <= $::MAX_CYCLE} {incr c} {
+			set co [cyc_out $c]
+			set lname "pt_eq_c${c}"
+			lemma $lname = ((impl.pt_vld($co) == 1) -> (spec.P(1) == impl.pt($co)))
+			lappend SUB_LEMMAS $lname
+		}
+	}
+}
+proc ual_cutpoint {} {
+	global SUB_LEMMAS
+	set SUB_LEMMAS {}
+	ual_${::SCHED_MODE}
+	if {$::SCHED_MODE eq "strict"} {
+		# 1. KeyExpand128 lemmas (RK_0 .. RK_N)
+		if {$::STAGE eq "all" || $::STAGE eq "keyexp"} {
+			lemma rk_0_eq = (spec.RK_0(1) == impl.rkey_keyexp([cyc_in $::KT_CYCLE]))
+			lappend SUB_LEMMAS rk_0_eq
+			for {set r 1} {$r <= $::NUM_ROUNDS} {incr r} {
+				set c [expr {$::KT_CYCLE + $r - 1}]
+				set lname "rk_${r}_eq"
+				lemma $lname = (spec.RK_${r}(1) == impl.rkey_keyexp([cyc_out $c]))
+				lappend SUB_LEMMAS $lname
+			}
+			lemma kt_accepted = (impl.kt_rdy([cyc_in $::KT_CYCLE]) == 1)
+			lappend SUB_LEMMAS kt_accepted
+		}
+		# 2. Cut rkey_decrypt & decrypt_u.State for round-by-round decryption proof
+		if {$::STAGE eq "all" || $::STAGE eq "decrypt"} {
+			# Decouple decrypt_u from KeyExpand/KschBuffer (RK_N down to RK_0)
+			for {set r 0} {$r <= $::NUM_ROUNDS} {incr r} {
+				set rk_idx [expr {$::NUM_ROUNDS - $r}]
+				set c      [expr {$::CT_CYCLE + $r}]
+				if {$::STAGE eq "all"} {
+					set lname "rkey_dec_${rk_idx}_eq"
+					lemma $lname = (spec.RK_${rk_idx}(1) == impl.rkey_decrypt([cyc_in $c]))
+					lappend SUB_LEMMAS $lname
+				}
+				cutpoint cp_spec_rk_${rk_idx} = spec.CP_RK_${rk_idx}(1)
+				cutpoint cp_impl_rk_${rk_idx} = impl.rkey_decrypt([cyc_in $c])
+				assume cp_spec_rk_${rk_idx} == cp_impl_rk_${rk_idx}
+			}
+			# Cut intermediate decryption states (STATE_0 .. STATE_{N-1})
+			for {set r 0} {$r < $::NUM_ROUNDS} {incr r} {
+				set c      [expr {$::CT_CYCLE + $r}]
+				set c_next [expr {$c + 1}]
+				set lname  "state_${r}_eq"
+				lemma $lname = (spec.STATE_${r}(1) == impl.decrypt_u.State([cyc_out $c]))
+				lappend SUB_LEMMAS $lname
+				cutpoint cp_spec_state_${r} = spec.CP_STATE_${r}(1)
+				cutpoint cp_impl_state_${r} = impl.decrypt_u.State([cyc_in $c_next])
+				assume cp_spec_state_${r} == cp_impl_state_${r}
+			}
+			lemma ct_accepted = (impl.ct_rdy([cyc_in  $::CT_CYCLE]) == 1)
+			lemma pt_valid    = (impl.pt_vld([cyc_out $::PT_CYCLE]) == 1)
+			lemma pt_eq       = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
+			lappend SUB_LEMMAS ct_accepted pt_valid pt_eq
+		}
+	} else {
+		for {set c 2} {$c <= $::MAX_CYCLE} {incr c} {
+			set co [cyc_out $c]
+			set lname "pt_eq_c${c}"
+			lemma $lname = ((impl.pt_vld($co) == 1) -> (spec.P(1) == impl.pt($co)))
+			lappend SUB_LEMMAS $lname
+		}
+	}
+}
+# =============================================================================
+# Execution
+# =============================================================================
+set_user_assumes_lemmas_procedure "ual_${PROOF_MODE}"
+ual_cutpoint
+compile_spec
+[Info] Starting  compile_design spec
+The language for design 'spec' given or determined to be 'c++' language.
+[2026-12-13 21:34:11 CST] License feature checked out: VC-FORMAL-DPV-CPP11
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_terminate.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/KeyExpand.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Decrypt.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_data.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Encrypt.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_initialize.cpp' ... success
+[Info] CPP_COMP_FILE: Compiling file '/home/kuehn348/src/ee8350/aes-decode-remote/src/dpv/aes_hector_top.cpp' ... success
+[Info] CPP_COMP_FILES: List of files used for C++ compilation :
+'{/home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_terminate.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/KeyExpand.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Decrypt.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_data.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Encrypt.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_initialize.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/dpv/aes_hector_top.cpp /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Decrypt.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/Encrypt.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/KeyExpand.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_data.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_initialize.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/aes_128_terminate.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/rtwtypes.h /home/kuehn348/src/ee8350/aes-decode-remote/src/model/codegen/lib/aes_128/standalone/tmwtypes.h /soft/ece_soft_1/synopsys/vc_formal/X-2025.06-SP2/hector/frontend/linux64/lib/clang/15.0.0/include/__stddef_max_align_t.h /soft/ece_soft_1/synopsys/vc_formal/X-2025.06-SP2/hector/frontend/linux64/lib/clang/15.0.0/include/float.h /soft/ece_soft_1/synopsys/vc_formal/X-2025.06-SP2/hector/frontend/linux64/lib/clang/15.0.0/include/limits.h /soft/ece_soft_1/synopsys/vc_formal/X-2025.06-SP2/hector/frontend/linux64/lib/clang/15.0.0/include/stddef.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/Hector.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/HectorIO.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/HectorTmpl.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/Hector_C.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/bits/std_abs.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/cstddef /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/cstdlib /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/cstring /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/type_traits /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/x86_64-pc-linux-gnu/bits/c++config.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/x86_64-pc-linux-gnu/bits/cpu_defines.h /soft/ece_soft_1/synopsys/vcformal_2025.06/hector/local/gccinclude/gcc-13.2.0/lib/gcc/x86_64-pc-linux-gnu/13.2.0/../../../../include/c++/13.2.0/x86_64-pc-linux-gnu/bits/os_defines.h /usr/include/alloca.h /usr/include/assert.h /usr/include/bits/byteswap.h /usr/include/bits/endian.h /usr/include/bits/floatn-common.h /usr/include/bits/floatn.h /usr/include/bits/libc-header-start.h /usr/include/bits/local_lim.h /usr/include/bits/long-double.h /usr/include/bits/posix1_lim.h /usr/include/bits/posix2_lim.h /usr/include/bits/pthreadtypes-arch.h /usr/include/bits/pthreadtypes.h /usr/include/bits/select.h /usr/include/bits/stdint-intn.h /usr/include/bits/stdlib-float.h /usr/include/bits/thread-shared-types.h /usr/include/bits/types.h /usr/include/bits/types/__locale_t.h /usr/include/bits/types/__sigset_t.h /usr/include/bits/types/clock_t.h /usr/include/bits/types/clockid_t.h /usr/include/bits/types/locale_t.h /usr/include/bits/types/sigset_t.h /usr/include/bits/types/struct_timespec.h /usr/include/bits/types/struct_timeval.h /usr/include/bits/types/time_t.h /usr/include/bits/types/timer_t.h /usr/include/bits/typesizes.h /usr/include/bits/uintn-identity.h /usr/include/bits/uio_lim.h /usr/include/bits/waitflags.h /usr/include/bits/waitstatus.h /usr/include/bits/wordsize.h /usr/include/bits/xopen_lim.h /usr/include/endian.h /usr/include/features.h /usr/include/gnu/stubs-64.h /usr/include/gnu/stubs.h /usr/include/limits.h /usr/include/linux/limits.h /usr/include/stdc-predef.h /usr/include/stdlib.h /usr/include/string.h /usr/include/strings.h /usr/include/sys/cdefs.h /usr/include/sys/select.h /usr/include/sys/types.h}'
+[Info] CPP_COMP_LINKING_OBJECTS: Linking objects into executable 'spec.exe' ... success
+[Info] CPP_COMP_CREATE_FORMAL_INFO: Creating formal information ... success (104 files)
+[Info] CPP_COMP_LINK_FORMAL_INFO: Linking formal information (stage 1) ... success
+[Info] CPP_COMP_LINK_FORMAL_INFO: Linking formal information (stage 2) ... success
+Constructing DFG for hector_wrapper()
+Simulating global initialization __init_0... ok
+Registering input 'K' with bitwidth 128.
+Registering input 'C' with bitwidth 128.
+Registering output 'P' with bitwidth 128.
+Registering output 'RK_0' with bitwidth 128.
+Registering output 'RK_1' with bitwidth 128.
+Registering output 'RK_2' with bitwidth 128.
+Registering output 'RK_3' with bitwidth 128.
+Registering output 'RK_4' with bitwidth 128.
+Registering output 'RK_5' with bitwidth 128.
+Registering output 'RK_6' with bitwidth 128.
+Registering output 'RK_7' with bitwidth 128.
+Registering output 'RK_8' with bitwidth 128.
+Registering output 'RK_9' with bitwidth 128.
+Registering output 'RK_10' with bitwidth 128.
+Registering output 'STATE_0' with bitwidth 128.
+Registering output 'STATE_1' with bitwidth 128.
+Registering output 'STATE_2' with bitwidth 128.
+Registering output 'STATE_3' with bitwidth 128.
+Registering output 'STATE_4' with bitwidth 128.
+Registering output 'STATE_5' with bitwidth 128.
+Registering output 'STATE_6' with bitwidth 128.
+Registering output 'STATE_7' with bitwidth 128.
+Registering output 'STATE_8' with bitwidth 128.
+Registering output 'STATE_9' with bitwidth 128.
+Warning: Local variable "_tmp_r" 'shadows' another global or local variable
+with the same name.
+Any lemmas or constraints will refer only to the lexically latest
+local variable, not to any prior globals or locals.
+Info SYM-733: Cutpoint 'CP_RK_0' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_1' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_2' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_3' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_4' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_5' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_6' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_7' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_8' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_9' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_RK_10' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_0' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_1' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_2' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_3' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_4' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_5' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_6' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_7' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_8' with bitwidth 128 created.
+Info SYM-733: Cutpoint 'CP_STATE_9' with bitwidth 128 created.
+Elapsed time: 3.31s user, 0.02s system, 3.33s real.
+Simulated 482 statements in 3.31s, equivalent 145 statements per second.
+Final number of DFG nodes: 13778
+INFO: Writing DFG to file "spec.dfg".
+[Info] Finished  compile_design spec    (8  sec)
+INFO: Number of DFG nodes : 13778
+1
+compile_impl
+[Info] Starting  compile_design impl
+The language for design 'impl' given or determined to be 'sverilog' language.
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/impl_compile/undef_vcs.v'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/generic/generic_muxfx.v'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/gfmul.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/Sbox.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvSbox.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/RotWord.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/SubWord.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvAddRoundKey.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvShiftRows.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvSubBytes.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvMixCol_slice.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/InvMixColumns.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KschBuffer.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand128.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand192.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand256.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/decrypt.sv'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/aes_decrypt128.sv'
+CPU time: .243 seconds to compile
+Doing common elaboration
+Info: Invoking Simon...
+Info: Simon VCS Start
+Warning-[SM_TUFC] Treating unique/priority case as full case
+/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand128.sv, 124
+  Case statement marked unique/priority does not cover all possible
+  conditions.
+Warning-[SM_TUFC] Treating unique/priority case as full case
+/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KschBuffer.sv, 92
+  Case statement marked unique/priority does not cover all possible
+  conditions.
+=======================================================
+VCS CPU Time(s)     :0.19
+SIMON CPU Time(s)   :0.15
+SIMON Total Time(s) :0.17
+Peak Memory(MB)     :387
+=======================================================
+Info: Simon VCS Finished
+Info: Simon call complete
+Info: Exiting after Simon Analysis
+Verdi KDB elaboration done and the database successfully generated
+INFO: RTL successfully read.
+01
+Info SEQ-014: Starting reset simulation.
+Info SEQ-601: 0 registers reset out of 13 registers
+INFO: Writing DFG to file "impl.dfg".
+[Info] Finished  compile_design impl    (4  sec)
+INFO: Number of DFG nodes : 4996
+1
+compose
+[Info] Starting  compose
+[Info] No mapping is assumed between inputs of the two designs.
+INFO: Reading DFG from file "spec.dfg".
+INFO: Marking DFG as specification.
+INFO: Reading DFG from file "impl.dfg".
+INFO: Marking DFG as implementation.
+Reading testbench '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/mytb.v'.
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/compose_compile/undef_vcs.v'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/mytb.v'
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/mytb.dummy.v'
+CPU time: .169 seconds to compile
+Doing common elaboration
+Info: Invoking New SVA Compiler Instrument...
+Info: SVAC-NC Start
+Info: SVAC-NC Finished
+Info: Invoking Simon...
+Info: Simon VCS Start
+=======================================================
+VCS CPU Time(s)     :0.15
+SIMON CPU Time(s)   :0.02
+SIMON Total Time(s) :0.04
+Peak Memory(MB)     :387
+=======================================================
+Info: Simon VCS Finished
+Info: Simon call complete
+Info: Exiting after Simon Analysis
+Verdi KDB elaboration done and the database successfully generated
+Info SVA-003: Information for SVA successfully attached.
+INFO: RTL successfully read.
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/spec_compile/undef_vcs.v'
+Parsing design file './vcst_rtdb/.internal/hector/verdi/spec_dummy.v'
+CPU time: .167 seconds to compile
+Doing common elaboration
+Info: Invoking Simon...
+Info: Simon VCS Start
+=======================================================
+VCS CPU Time(s)     :0.14
+SIMON CPU Time(s)   :0.01
+SIMON Total Time(s) :0.03
+Peak Memory(MB)     :370
+=======================================================
+Info: Simon VCS Finished
+Info: Simon call complete
+Info: Exiting after Simon Analysis
+INFO: RTL successfully read.
+Parsing design file '/home/kuehn348/src/ee8350/aes-decode-remote/build/vcf/vcst_rtdb/.internal/hector/verdi_compose_compile/undef_vcs.v'
+Parsing design file './vcst_rtdb/.internal/hector/verdi/mytb.v'
+CPU time: .170 seconds to compile
+Doing common elaboration
+Info: Invoking New SVA Compiler Instrument...
+Info: SVAC-NC Start
+Info: SVAC-NC Finished
+Info: Invoking Simon...
+Info: Simon VCS Start
+Warning-[SM_TUFC] Treating unique/priority case as full case
+/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KeyExpand128.sv, 124
+  Case statement marked unique/priority does not cover all possible
+  conditions.
+Warning-[SM_TUFC] Treating unique/priority case as full case
+/home/kuehn348/src/ee8350/aes-decode-remote/src/hdl/KschBuffer.sv, 92
+  Case statement marked unique/priority does not cover all possible
+  conditions.
+=======================================================
+VCS CPU Time(s)     :0.27
+SIMON CPU Time(s)   :0.20
+SIMON Total Time(s) :0.22
+Peak Memory(MB)     :394
+=======================================================
+Info: Simon VCS Finished
+Info: Simon call complete
+Info: Exiting after Simon Analysis
+Verdi KDB elaboration done and the database successfully generated
+INFO: RTL successfully read.
+INFO: Composition successful.
+INFO: Writing DFG to file "all.dfg".
+[Info] Finished  compose   (11 sec)
+INFO: Number of DFG nodes : 18852
+1
+set t_start [clock seconds]
+1797219274
+solveNB p_${PROOF_MODE}_${SCHED_MODE}_${STAGE}
+[Info] Using solve script "".
+INFO: Reading DFG from file "all.dfg".
+----------------------------------------------------
+-       Proving output equivalence                 -
+----------------------------------------------------
+[Info] Obtaining assumptions, lemmas and covers from procedure 'ual_cutpoint'
+[Info] Proof p_cutpoint_strict_all using solve script(s) orch_satonly
+master_unroll_in_workers: function name: testbench_0
+1
+proofwait
+[2026-12-13 21:34:35 CST] License feature checked out: VC-FORMAL-DPV-ELITE
+[2026-12-13 21:34:35 CST] License feature checked out: Hector-Core
+[Info]: No running tasks. Returning from proofwait.
+1
+set t_elapsed [expr {[clock seconds] - $t_start}]
+57
+puts "Proof p_${PROOF_MODE}_${SCHED_MODE}_${STAGE} elapsed time: ${t_elapsed} sec"
+Proof p_cutpoint_strict_all elapsed time: 57 sec
+set tag "decrypt${AES_MODE}_${PROOF_MODE}_${SCHED_MODE}_${STAGE}"
+decrypt128_cutpoint_strict_all
+redirect -tee -file "proof_${tag}.txt" { listproof }
+================================================================================
+Proof p_cutpoint_strict_all
+  Assumptions                 169
+  User Defined Lemmas         36
+  Hector Generated AEP Lemmas 0
+  Cutpoints                   42
+  Proof Strategy              default
+  Parent Proof                none
+--------------------------------------------------------------------------------
+                                  Assumptions
+  Use   Name               Expression
+--------------------------------------------------------------------------------
+   *    _scv_assume_0      impl.rst( 1) == 1
+   *    _scv_assume_1      impl.rst( 2) == 1
+   *    _scv_assume_2      impl.kt_vld(1) == 0
+   *    _scv_assume_3      impl.kt_vld(2) == 0
+   *    _scv_assume_4      impl.ct_vld(1) == 0
+   *    _scv_assume_5      impl.ct_vld(2) == 0
+   *    _scv_assume_6      impl.rst( 3) == 0
+   *    _scv_assume_7      impl.rst( 4) == 0
+   *    _scv_assume_8      impl.kt_vld(3) == 1
+   *    _scv_assume_9      impl.kt_vld(4) == 1
+   *    _scv_assume_10     impl.ct_vld(3) == 0
+   *    _scv_assume_11     impl.ct_vld(4) == 0
+   *    _scv_assume_12     impl.rst( 5) == 0
+   *    _scv_assume_13     impl.rst( 6) == 0
+   *    _scv_assume_14     impl.kt_vld(5) == 0
+   *    _scv_assume_15     impl.kt_vld(6) == 0
+   *    _scv_assume_16     impl.ct_vld(5) == 0
+   *    _scv_assume_17     impl.ct_vld(6) == 0
+   *    _scv_assume_18     impl.rst( 7) == 0
+   *    _scv_assume_19     impl.rst( 8) == 0
+   *    _scv_assume_20     impl.kt_vld(7) == 0
+   *    _scv_assume_21     impl.kt_vld(8) == 0
+   *    _scv_assume_22     impl.ct_vld(7) == 0
+   *    _scv_assume_23     impl.ct_vld(8) == 0
+   *    _scv_assume_24     impl.rst( 9) == 0
+   *    _scv_assume_25     impl.rst( 10) == 0
+   *    _scv_assume_26     impl.kt_vld(9) == 0
+   *    _scv_assume_27     impl.kt_vld(10) == 0
+   *    _scv_assume_28     impl.ct_vld(9) == 0
+   *    _scv_assume_29     impl.ct_vld(10) == 0
+   *    _scv_assume_30     impl.rst( 11) == 0
+   *    _scv_assume_31     impl.rst( 12) == 0
+   *    _scv_assume_32     impl.kt_vld(11) == 0
+   *    _scv_assume_33     impl.kt_vld(12) == 0
+   *    _scv_assume_34     impl.ct_vld(11) == 0
+   *    _scv_assume_35     impl.ct_vld(12) == 0
+   *    _scv_assume_36     impl.rst( 13) == 0
+   *    _scv_assume_37     impl.rst( 14) == 0
+   *    _scv_assume_38     impl.kt_vld(13) == 0
+   *    _scv_assume_39     impl.kt_vld(14) == 0
+   *    _scv_assume_40     impl.ct_vld(13) == 0
+   *    _scv_assume_41     impl.ct_vld(14) == 0
+   *    _scv_assume_42     impl.rst( 15) == 0
+   *    _scv_assume_43     impl.rst( 16) == 0
+   *    _scv_assume_44     impl.kt_vld(15) == 0
+   *    _scv_assume_45     impl.kt_vld(16) == 0
+   *    _scv_assume_46     impl.ct_vld(15) == 0
+   *    _scv_assume_47     impl.ct_vld(16) == 0
+   *    _scv_assume_48     impl.rst( 17) == 0
+   *    _scv_assume_49     impl.rst( 18) == 0
+   *    _scv_assume_50     impl.kt_vld(17) == 0
+   *    _scv_assume_51     impl.kt_vld(18) == 0
+   *    _scv_assume_52     impl.ct_vld(17) == 0
+   *    _scv_assume_53     impl.ct_vld(18) == 0
+   *    _scv_assume_54     impl.rst( 19) == 0
+   *    _scv_assume_55     impl.rst( 20) == 0
+   *    _scv_assume_56     impl.kt_vld(19) == 0
+   *    _scv_assume_57     impl.kt_vld(20) == 0
+   *    _scv_assume_58     impl.ct_vld(19) == 0
+   *    _scv_assume_59     impl.ct_vld(20) == 0
+   *    _scv_assume_60     impl.rst( 21) == 0
+   *    _scv_assume_61     impl.rst( 22) == 0
+   *    _scv_assume_62     impl.kt_vld(21) == 0
+   *    _scv_assume_63     impl.kt_vld(22) == 0
+   *    _scv_assume_64     impl.ct_vld(21) == 0
+   *    _scv_assume_65     impl.ct_vld(22) == 0
+   *    _scv_assume_66     impl.rst( 23) == 0
+   *    _scv_assume_67     impl.rst( 24) == 0
+   *    _scv_assume_68     impl.kt_vld(23) == 0
+   *    _scv_assume_69     impl.kt_vld(24) == 0
+   *    _scv_assume_70     impl.ct_vld(23) == 0
+   *    _scv_assume_71     impl.ct_vld(24) == 0
+   *    _scv_assume_72     impl.rst( 25) == 0
+   *    _scv_assume_73     impl.rst( 26) == 0
+   *    _scv_assume_74     impl.kt_vld(25) == 0
+   *    _scv_assume_75     impl.kt_vld(26) == 0
+   *    _scv_assume_76     impl.ct_vld(25) == 1
+   *    _scv_assume_77     impl.ct_vld(26) == 1
+   *    _scv_assume_78     impl.rst( 27) == 0
+   *    _scv_assume_79     impl.rst( 28) == 0
+   *    _scv_assume_80     impl.kt_vld(27) == 0
+   *    _scv_assume_81     impl.kt_vld(28) == 0
+   *    _scv_assume_82     impl.ct_vld(27) == 0
+   *    _scv_assume_83     impl.ct_vld(28) == 0
+   *    _scv_assume_84     impl.rst( 29) == 0
+   *    _scv_assume_85     impl.rst( 30) == 0
+   *    _scv_assume_86     impl.kt_vld(29) == 0
+   *    _scv_assume_87     impl.kt_vld(30) == 0
+   *    _scv_assume_88     impl.ct_vld(29) == 0
+   *    _scv_assume_89     impl.ct_vld(30) == 0
+   *    _scv_assume_90     impl.rst( 31) == 0
+   *    _scv_assume_91     impl.rst( 32) == 0
+   *    _scv_assume_92     impl.kt_vld(31) == 0
+   *    _scv_assume_93     impl.kt_vld(32) == 0
+   *    _scv_assume_94     impl.ct_vld(31) == 0
+   *    _scv_assume_95     impl.ct_vld(32) == 0
+   *    _scv_assume_96     impl.rst( 33) == 0
+   *    _scv_assume_97     impl.rst( 34) == 0
+   *    _scv_assume_98     impl.kt_vld(33) == 0
+   *    _scv_assume_99     impl.kt_vld(34) == 0
+   *    _scv_assume_100    impl.ct_vld(33) == 0
+   *    _scv_assume_101    impl.ct_vld(34) == 0
+   *    _scv_assume_102    impl.rst( 35) == 0
+   *    _scv_assume_103    impl.rst( 36) == 0
+   *    _scv_assume_104    impl.kt_vld(35) == 0
+   *    _scv_assume_105    impl.kt_vld(36) == 0
+   *    _scv_assume_106    impl.ct_vld(35) == 0
+   *    _scv_assume_107    impl.ct_vld(36) == 0
+   *    _scv_assume_108    impl.rst( 37) == 0
+   *    _scv_assume_109    impl.rst( 38) == 0
+   *    _scv_assume_110    impl.kt_vld(37) == 0
+   *    _scv_assume_111    impl.kt_vld(38) == 0
+   *    _scv_assume_112    impl.ct_vld(37) == 0
+   *    _scv_assume_113    impl.ct_vld(38) == 0
+   *    _scv_assume_114    impl.rst( 39) == 0
+   *    _scv_assume_115    impl.rst( 40) == 0
+   *    _scv_assume_116    impl.kt_vld(39) == 0
+   *    _scv_assume_117    impl.kt_vld(40) == 0
+   *    _scv_assume_118    impl.ct_vld(39) == 0
+   *    _scv_assume_119    impl.ct_vld(40) == 0
+   *    _scv_assume_120    impl.rst( 41) == 0
+   *    _scv_assume_121    impl.rst( 42) == 0
+   *    _scv_assume_122    impl.kt_vld(41) == 0
+   *    _scv_assume_123    impl.kt_vld(42) == 0
+   *    _scv_assume_124    impl.ct_vld(41) == 0
+   *    _scv_assume_125    impl.ct_vld(42) == 0
+   *    _scv_assume_126    impl.rst( 43) == 0
+   *    _scv_assume_127    impl.rst( 44) == 0
+   *    _scv_assume_128    impl.kt_vld(43) == 0
+   *    _scv_assume_129    impl.kt_vld(44) == 0
+   *    _scv_assume_130    impl.ct_vld(43) == 0
+   *    _scv_assume_131    impl.ct_vld(44) == 0
+   *    _scv_assume_132    impl.rst( 45) == 0
+   *    _scv_assume_133    impl.rst( 46) == 0
+   *    _scv_assume_134    impl.kt_vld(45) == 0
+   *    _scv_assume_135    impl.kt_vld(46) == 0
+   *    _scv_assume_136    impl.ct_vld(45) == 0
+   *    _scv_assume_137    impl.ct_vld(46) == 0
+   *    _scv_assume_138    impl.rst( 47) == 0
+   *    _scv_assume_139    impl.rst( 48) == 0
+   *    _scv_assume_140    impl.kt_vld(47) == 0
+   *    _scv_assume_141    impl.kt_vld(48) == 0
+   *    _scv_assume_142    impl.ct_vld(47) == 0
+   *    _scv_assume_143    impl.ct_vld(48) == 0
+   *    _scv_assume_144    spec.K(1) == impl.kt(3)
+   *    _scv_assume_145    spec.K(1) == impl.kt(4)
+   *    _scv_assume_146    spec.C(1) == impl.ct(25)
+   *    _scv_assume_147    spec.C(1) == impl.ct(26)
+   *    _scv_assume_148    cp_spec_rk_10 == cp_impl_rk_10
+   *    _scv_assume_149    cp_spec_rk_9 == cp_impl_rk_9
+   *    _scv_assume_150    cp_spec_rk_8 == cp_impl_rk_8
+   *    _scv_assume_151    cp_spec_rk_7 == cp_impl_rk_7
+   *    _scv_assume_152    cp_spec_rk_6 == cp_impl_rk_6
+   *    _scv_assume_153    cp_spec_rk_5 == cp_impl_rk_5
+   *    _scv_assume_154    cp_spec_rk_4 == cp_impl_rk_4
+   *    _scv_assume_155    cp_spec_rk_3 == cp_impl_rk_3
+   *    _scv_assume_156    cp_spec_rk_2 == cp_impl_rk_2
+   *    _scv_assume_157    cp_spec_rk_1 == cp_impl_rk_1
+   *    _scv_assume_158    cp_spec_rk_0 == cp_impl_rk_0
+   *    _scv_assume_159    cp_spec_state_0 == cp_impl_state_0
+   *    _scv_assume_160    cp_spec_state_1 == cp_impl_state_1
+   *    _scv_assume_161    cp_spec_state_2 == cp_impl_state_2
+   *    _scv_assume_162    cp_spec_state_3 == cp_impl_state_3
+   *    _scv_assume_163    cp_spec_state_4 == cp_impl_state_4
+   *    _scv_assume_164    cp_spec_state_5 == cp_impl_state_5
+   *    _scv_assume_165    cp_spec_state_6 == cp_impl_state_6
+   *    _scv_assume_166    cp_spec_state_7 == cp_impl_state_7
+   *    _scv_assume_167    cp_spec_state_8 == cp_impl_state_8
+   *    _scv_assume_168    cp_spec_state_9 == cp_impl_state_9
+--------------------------------------------------------------------------------
+                                     Lemmas
+  Use   Status      Name              Expression
+--------------------------------------------------------------------------------
+   *    success     rk_0_eq           (spec.RK_0(1) == impl.rkey_keyexp(3))
+   *    success     rk_1_eq           (spec.RK_1(1) == impl.rkey_keyexp(4))
+   *    success     rk_2_eq           (spec.RK_2(1) == impl.rkey_keyexp(6))
+   *    success     rk_3_eq           (spec.RK_3(1) == impl.rkey_keyexp(8))
+   *    success     rk_4_eq           (spec.RK_4(1) == impl.rkey_keyexp(10))
+   *    success     rk_5_eq           (spec.RK_5(1) == impl.rkey_keyexp(12))
+   *    success     rk_6_eq           (spec.RK_6(1) == impl.rkey_keyexp(14))
+   *    success     rk_7_eq           (spec.RK_7(1) == impl.rkey_keyexp(16))
+   *    success     rk_8_eq           (spec.RK_8(1) == impl.rkey_keyexp(18))
+   *    success     rk_9_eq           (spec.RK_9(1) == impl.rkey_keyexp(20))
+   *    success     rk_10_eq          (spec.RK_10(1) == impl.rkey_keyexp(22))
+   *    success     kt_accepted       (impl.kt_rdy(3) == 1)
+   *    success     rkey_dec_10_eq    (spec.RK_10(1) == impl.rkey_decrypt(25))
+   *    success     rkey_dec_9_eq     (spec.RK_9(1) == impl.rkey_decrypt(27))
+   *    success     rkey_dec_8_eq     (spec.RK_8(1) == impl.rkey_decrypt(29))
+   *    success     rkey_dec_7_eq     (spec.RK_7(1) == impl.rkey_decrypt(31))
+   *    success     rkey_dec_6_eq     (spec.RK_6(1) == impl.rkey_decrypt(33))
+   *    success     rkey_dec_5_eq     (spec.RK_5(1) == impl.rkey_decrypt(35))
+   *    success     rkey_dec_4_eq     (spec.RK_4(1) == impl.rkey_decrypt(37))
+   *    success     rkey_dec_3_eq     (spec.RK_3(1) == impl.rkey_decrypt(39))
+   *    success     rkey_dec_2_eq     (spec.RK_2(1) == impl.rkey_decrypt(41))
+   *    success     rkey_dec_1_eq     (spec.RK_1(1) == impl.rkey_decrypt(43))
+   *    success     rkey_dec_0_eq     (spec.RK_0(1) == impl.rkey_decrypt(45))
+   *    success     state_0_eq        (spec.STATE_0(1) == impl.decrypt_u.State(26))
+   *    success     state_1_eq        (spec.STATE_1(1) == impl.decrypt_u.State(28))
+   *    success     state_2_eq        (spec.STATE_2(1) == impl.decrypt_u.State(30))
+   *    success     state_3_eq        (spec.STATE_3(1) == impl.decrypt_u.State(32))
+   *    success     state_4_eq        (spec.STATE_4(1) == impl.decrypt_u.State(34))
+   *    success     state_5_eq        (spec.STATE_5(1) == impl.decrypt_u.State(36))
+   *    success     state_6_eq        (spec.STATE_6(1) == impl.decrypt_u.State(38))
+   *    success     state_7_eq        (spec.STATE_7(1) == impl.decrypt_u.State(40))
+   *    success     state_8_eq        (spec.STATE_8(1) == impl.decrypt_u.State(42))
+   *    success     state_9_eq        (spec.STATE_9(1) == impl.decrypt_u.State(44))
+   *    success     ct_accepted       (impl.ct_rdy(25) == 1)
+   *    success     pt_valid          (impl.pt_vld(48) == 1)
+   *    success     pt_eq             (spec.P(1) == impl.pt(48))
+--------------------------------------------------------------------------------
+Tasks: Out of 1 tasks created
+             1 have finished
+Results: Out of 36 enabled lemmas
+            36 were successful
+             0 were conditionally successful
+             0 failed
+             0 were conditionally failed
+             0 were inconclusive (timeout)
+             0 were not run
+Status for proof "p_cutpoint_strict_all": SUCCESSFUL
+================================================================================
+1
+foreach l $SUB_LEMMAS {
+	simcex $l -vcd "cex_${tag}_${l}.vcd"
+}
+[Error] INDCEX-010: Lemma 'rk_0_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_1_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_2_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_3_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_4_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_5_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_6_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_7_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_8_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_9_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rk_10_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'kt_accepted' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_10_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_9_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_8_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_7_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_6_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_5_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_4_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_3_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_2_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_1_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'rkey_dec_0_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_0_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_1_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_2_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_3_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_4_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_5_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_6_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_7_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_8_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'state_9_eq' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'ct_accepted' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'pt_valid' didn't fail or does not have a counter-example.
+[Error] INDCEX-010: Lemma 'pt_eq' didn't fail or does not have a counter-example.
+exit
+=======================================================
+Total Time(S)  :85.40
+CPU Time(S)    :2.04
+Peak Memory(MB):1706
+=======================================================

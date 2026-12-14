@@ -35,6 +35,7 @@ void hector_wrapper()
     unsigned char RoundKeys[AES_RK_BYTES];
     unsigned char RoundStates[AES_STATE_BYTES];
     unsigned char P[16];
+    unsigned char cp_rk[16];
 
     Hector::registerInput("K", K_raw);
     Hector::registerInput("C", C_raw);
@@ -49,21 +50,55 @@ void hector_wrapper()
 
     Hector::beginCapture();
 
+    // Reverse primary inputs from RTL bit/byte order into FIPS-197 order
     for (int i = 0; i < AES_KEY_BYTES; i++)
         K[i] = K_raw[AES_KEY_BYTES - 1 - i];
     for (int i = 0; i < 16; i++)
         C[i] = C_raw[15 - i];
 
+    // 1. Run KeyExpand and capture pre-cut round keys for rk_*_eq lemmas
     KeyExpand(K, RoundKeys);
+    for (int r = 0; r < AES_NUM_RKS; r++) {
+        for (int i = 0; i < 16; i++) {
+            RK_raw[r][i] = RoundKeys[r * 16 + (15 - i)];
+        }
+    }
+
+    // 2. Cut every round key using the 2-arg overload (literal name + 1D array)
+    for (int r = 0; r < AES_NUM_RKS; r++) {
+        for (int i = 0; i < 16; i++)
+            cp_rk[i] = RK_raw[r][i];
+
+        switch (r) {
+            case 0:  Hector::cutpoint("CP_RK_0",  cp_rk); break;
+            case 1:  Hector::cutpoint("CP_RK_1",  cp_rk); break;
+            case 2:  Hector::cutpoint("CP_RK_2",  cp_rk); break;
+            case 3:  Hector::cutpoint("CP_RK_3",  cp_rk); break;
+            case 4:  Hector::cutpoint("CP_RK_4",  cp_rk); break;
+            case 5:  Hector::cutpoint("CP_RK_5",  cp_rk); break;
+            case 6:  Hector::cutpoint("CP_RK_6",  cp_rk); break;
+            case 7:  Hector::cutpoint("CP_RK_7",  cp_rk); break;
+            case 8:  Hector::cutpoint("CP_RK_8",  cp_rk); break;
+            case 9:  Hector::cutpoint("CP_RK_9",  cp_rk); break;
+            case 10: Hector::cutpoint("CP_RK_10", cp_rk); break;
+            case 11: Hector::cutpoint("CP_RK_11", cp_rk); break;
+            case 12: Hector::cutpoint("CP_RK_12", cp_rk); break;
+            case 13: Hector::cutpoint("CP_RK_13", cp_rk); break;
+            case 14: Hector::cutpoint("CP_RK_14", cp_rk); break;
+        }
+
+        for (int i = 0; i < 16; i++)
+            RoundKeys[r * 16 + i] = cp_rk[15 - i];
+    }
+
+    // 3. Run Decrypt (which cuts CP_STATE_0..9 internally)
     Decrypt(C, RoundKeys, P, RoundStates);
 
-    for (int r = 0; r < AES_NUM_RKS; r++)
-        for (int i = 0; i < 16; i++)
-            RK_raw[r][i] = RoundKeys[r * 16 + (15 - i)];
-
-    for (int r = 0; r < AES_NUM_ROUNDS; r++)
-        for (int i = 0; i < 16; i++)
+    for (int r = 0; r < AES_NUM_ROUNDS; r++) {
+        for (int i = 0; i < 16; i++) {
             State_raw[r][i] = RoundStates[r * 16 + (15 - i)];
+        }
+    }
 
     for (int i = 0; i < 16; i++)
         P_raw[i] = P[15 - i];
