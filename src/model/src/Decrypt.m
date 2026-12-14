@@ -1,20 +1,28 @@
-function P = Decrypt(C, RoundKeys, NumRounds) %#codegen
+function [P, RoundStates] = Decrypt(C, RoundKeys, NumRounds) %#codegen
 	% AES Decryption Algorithm
-	% Input:  4x4 ciphertext matrix (C) and list of 4x4 round key matrcies
-	% Output: 4x4 decrypted plaintext (P)
+	% Input:  4x4 ciphertext matrix (C) and list of 4x4 round key matrices
+	% Output: 4x4 decrypted plaintext (P) and 4x4xNumRounds intermediate states
 
 	coder.inline('never');
 	assert(NumRounds == 10 || NumRounds == 12 || NumRounds == 14);
 
-    % Initial AddRoundKey using K10
-    S = AddRoundKey(C, RoundKeys(:,:,NumRounds+1));
+	% RoundStates buffer for cutpoint analysis
+    RoundStates = zeros(4, 4, NumRounds, 'uint8');
 
-    % Main decryption rounds: K9 down to K1
+    % Initial AddRoundKey using K_N (Stage 0)
+    S = AddRoundKey(C, RoundKeys(:,:,NumRounds+1));
+    RoundStates(:, :, 1) = S;
+
+    % Main decryption rounds: K_{N-1} down to K_1
+    idx = 2;
     for r = NumRounds:-1:2
         S = InvShiftRows(S);
         S = InvSubBytes(S);
         S = AddRoundKey(S, RoundKeys(:,:,r));
         S = InvMixColumns(S);
+
+        RoundStates(:, :, idx) = S;
+        idx = idx + 1;
     end
 
     % Final decryption round using K0
