@@ -106,7 +106,38 @@
 
 ## Key Schedule Buffer (TBD)
 
-- **Liveness (`rkey_vld` eventually high):** Prove that after `reset` and a `kt` handshake (`ke_state == S0 && kt_vld && !reset`), `rkey_vld` asserts after `KE_LATENCY` (either directly at system level or compositionally from `DPV_LK1`/`DPV_LK2`).
-- **Stability:** Prove `rkey_vld` remains high (and stored keys remain stable) while Decrypt is idle or active, until `reset` or a new key expansion.
-- **Reverse-order schedule:** Prove the buffer delivers round keys to Decrypt in reverse order relative to KeyExpand's output.
-- **Overwrite hazard:** Define and prove the policy when `kt_vld` asserts during an active decryption.
+## Key Schedule Buffer
+
+### Reset to Empty
+- **FPV_AB1** — `reset` high on `c0`, low on `c1`
+- **FPV_LB1** — `buf_rkey_vld == 0` on `c1`
+  - Buffer does not advertise valid round keys after reset.
+
+### Fill Liveness (`buf_rkey_vld` Eventually High)
+- **FPV_AB2** — `ke_rkey_vld` high on cycles `1` to `KE_LATENCY`, with `ke_rkey_last` high on `KE_LATENCY` (discharged by `DPV_LK1`, `DPV_LK2`)
+- **FPV_AB3** — `reset` low on cycles `0` to `KE_LATENCY + 1`
+- **FPV_LB2** — `buf_rkey_vld == 1` on cycle `KE_LATENCY + 1`
+  - Proves a completed key expansion makes the buffer valid for Decrypt.
+
+### Valid Stability (Idle & Active Decrypt — Discharges `DPV_AD2`)
+- **FPV_AB4** — `buf_rkey_vld == 1` on `c0`
+- **FPV_AB5** — `ke_rkey_vld == 0` on `c0` (no new key write overwriting the buffer)
+- **FPV_AB6** — `reset` low on `c0` and `c1`
+- **FPV_LB3** — `buf_rkey_vld == 1` on `c1`
+  - Holds whether `next_rkey` is `0` (idle) or `1` (active decryption), ensuring `buf_rkey_vld` stays high for all `DEC_LATENCY` cycles.
+
+### Reverse-Order Data Integrity (Symbolic Scoreboard)
+- **Aux state:** Symbolic constant `k` (`0 <= k < NUM_RKEYS`), write counter `wr_cnt`, read counter `rd_cnt`, and `saved_key` register.
+- **FPV_AB7** — Valid `KeyExpand` fill stream followed by a `Decrypt` read sequence (`next_rkey` asserted for `DEC_LATENCY` cycles), with no `reset` and no intervening `ke_rkey_vld`.
+- **FPV_LB4** — When `wr_cnt == k && ke_rkey_vld`, capture `saved_key <= ke_rkey`. On the subsequent read where `rd_cnt == (NUM_RKEYS - 1 - k)`, assert `buf_rkey == saved_key`.
+  - Proves all round keys are stored without corruption and delivered in exact reverse order.
+
+### Read-Pointer Wrap-Around (Multi-Block Reuse)
+- **FPV_AB8** — `buf_rkey_vld == 1`, `decrypt_state == S0` on `c0`, followed by `DEC_LATENCY` pulses of `next_rkey`, with `ke_rkey_vld == 0` and `reset == 0`.
+- **FPV_LB5** — Read pointer returns to `NUM_RKEYS - 1` on cycle `DEC_LATENCY` (matching `DPV_LD4`).
+  - Guarantees a second decryption using the same key starts at the correct final round key.
+
+### Overwrite Hazard Policy
+- **FPV_LB6** — Choose the lemma matching your RTL architecture:
+  - *Option A (Single-bank, gated `kt_rdy`):* `(decrypt_state != S0) -> !kt_rdy` (and consequently `!ke_rkey_vld` during active decryption).
+  - *Option B (Double-buffered):* Active `Decrypt` read bank is never equal to the `KeyExpand` write bank while `decrypt_state != S0`.
