@@ -21,9 +21,9 @@ package aes_env_pkg;
 
     // verilog_format: off
     parameter int KSCH_BUFFER_DEPTH =
-        (KEYLEN == 128) ? 10 :
-        (KEYLEN == 192) ? 12 :
-        (KEYLEN == 256) ? 14 : 0;
+        (KEYLEN == 128) ? 11 :
+        (KEYLEN == 192) ? 13 :
+        (KEYLEN == 256) ? 15 : 0;
 
 	parameter int LATENCY =
 		(KEYLEN == 128) ? 11 :

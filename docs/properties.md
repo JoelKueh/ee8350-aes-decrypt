@@ -103,7 +103,7 @@ Per key size — `klen_sel` is hardwired in the `aes_decrypt128/192/256` tops (`
 
 ### Reset to `S0`
 - **FPV_AK1** — `reset` high on `c0`, low on `c1`
-- **FPV_LK1** — `ke_state == S0` on `c1`
+- **FPV_LK1** — `ke_state == S0`, `vld` low, and `rcon == 1` on `c1`
   - KeyExpand enters `S0` the cycle after reset deasserts.
 
 ### `kt_rdy` State Mapping
@@ -118,9 +118,13 @@ Per key size — `klen_sel` is hardwired in the `aes_decrypt128/192/256` tops (`
 - **FPV_LK3** — `ke_state == S0` on `c1`
   - KeyExpand remains in `S0` when idle and no handshake occurs.
 
-### Anchor Self-Containment
-- **FPV_LK4** — Invariant: `ke_state == S0 => Rcon == 8'h01` (for 256-bit: `Rcon_1` is reloaded on the state-0 edge before first use)
-  - Discharges the `DPV_AK1` anchor claim ("no stale control registers"). Stale `w0..w7` are unused in S0.
+### `Rcon` Stability in `S0` (No Handshake)
+- **FPV_AK2** *(reused)* — `ke_state == S0` on `c0`
+- **FPV_AK3** *(reused)* — `kt_vld` low on `c0`
+- **FPV_AK4** *(reused)* — `reset` low on `c0` and `c1`
+- **FPV_AK5** — `Rcon == 8'h01` on `c0`
+- **FPV_LK4** — `Rcon == 8'h01` on `c1`
+  - Idle inductive step: proves `Rcon` does not drift while KeyExpand stays idle in `S0`.
 
 ## Decrypt
 
@@ -158,13 +162,10 @@ Per key size — `klen_sel` is hardwired in the `aes_decrypt128/192/256` tops (`
   - RTL: `rkey_vld_out = ~rkey_vld_in & first_rkey_vld_in`, and `first_rkey_vld_in` is set only by a valid write.
 
 ### Fill Liveness (`buf_rkey_vld` Eventually High)
-- **FPV_AB2** — `ke_rkey_vld` high on cycles `0` to `KE_LATENCY`, with `ke_rkey_last` high on `KE_LATENCY` (discharged by `DPV_LK1`, `DPV_LK2`)
-  - The first write (`rk0 == kt`) lands on the handshake cycle `0`, not cycle `1` — the fill stream is `NUM_RKEYS = KE_LATENCY + 1` contiguous writes on cycles `0..KE_LATENCY`.
+- **FPV_AB2** — `ke_rkey_vld` on `0` to `KE_LATENCY`, with `ke_rkey_last` on `KE_LATENCY`
 - **FPV_AB3** — `reset` low on cycles `0` to `KE_LATENCY + 1`
-- **FPV_AB9** — No back-to-back fill: `ke_rkey_vld` low on cycle `KE_LATENCY + 1`
-  - A fill starting on that cycle would hold `rkey_vld_out` low, making `FPV_LB2` false.
-- **FPV_LB2** — `buf_rkey_vld == 1` on cycle `KE_LATENCY + 1`
-  - Proves a completed key expansion makes the buffer valid for Decrypt.
+- **FPV_LB2** — `buf_rkey_vld == 1` on cycle `KE_LATENCY + 1` iff not back-to-back fill.
+  - With back-to-back fill, vld is never presented to Decrypt.
 
 ### Valid Stability (Idle & Active Decrypt — Discharges `DPV_AD2`)
 - **FPV_AB4** — `buf_rkey_vld == 1` on `c0`
