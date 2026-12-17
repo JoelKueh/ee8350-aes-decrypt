@@ -26,6 +26,7 @@ URG        ?= urg
 AES_MODES     ?= 128 192 256
 REGRESS_TESTS ?= aes_func_test aes_reset_test aes_kat_test
 VCS_CM_FLAGS  := -cm line+cond+fsm+tgl+branch+assert
+VCS_DESIGN_VDB := $(VCS_DIR)/simv.vdb
 WAVES         ?= 0
 
 # Source Directory Configuration
@@ -109,51 +110,75 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 					  --vpi --debugi-V3Param 9
 
 .DEFAULT_GOAL := sim-vl
-.PHONY: build-vcs sim-vcs regress-mode regress-all build-vl sim-vl dpv gen-formal gen-dpi clean
+.PHONY: build-vcs sim-vcs merge-all regress-mode regress-all build-vl sim-vl dpv gen-formal gen-dpi clean
 
 # ----- VCS -------------------------------------------------------------------
 
 FSDB_FILE ?= $(VCS_DIR)/$(UVM_TEST).fsdb
-COV_DIR   := $(VCS_DIR)/cov
 
 build-vcs: $(HVL_SRCS) $(HDL_SRCS)
 	@mkdir -p $(VCS_DIR)
-	$(VCS) $(UVM_VCS_ARGS) $(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
+	$(VCS) $(UVM_VCS_ARGS) +define+P_KEYLEN=$(AES_MODE) -cm_dir $(VCS_DESIGN_VDB) \
+		$(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
 
 sim-vcs: build-vcs
-	@mkdir -p $(COV_DIR)
 ifeq ($(WAVES),1)
 	@printf 'fsdbDumpfile %s\nfsdbDumpvars 0 %s "+all"\nrun\nquit\n' \
 		"$(FSDB_FILE)" "$(TOP_MODULE)" > $(VCS_DIR)/dump.tcl
 	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) $(VCS_CM_FLAGS) \
-		-cm_dir $(COV_DIR)/$(UVM_TEST).vdb \
+		-cm_dir $(VCS_DESIGN_VDB) \
+		-cm_name $(UVM_TEST) \
 		+UVM_TESTNAME=$(UVM_TEST) \
 		-l $(VCS_DIR)/$(UVM_TEST).log \
 		-ucli -do $(VCS_DIR)/dump.tcl
 else
 	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) $(VCS_CM_FLAGS) \
-		-cm_dir $(COV_DIR)/$(UVM_TEST).vdb \
+		-cm_dir $(VCS_DESIGN_VDB) \
+		-cm_name $(UVM_TEST) \
 		+UVM_TESTNAME=$(UVM_TEST) \
 		-l $(VCS_DIR)/$(UVM_TEST).log
 endif
 
-# Run all tests for a single AES_MODE and generate its merged coverage report
 regress-mode: build-vcs
-	@rm -rf $(COV_DIR) $(VCS_DIR)/urgReport
-	@for test in $(REGRESS_TESTS); do \
+	@rm -rf $(VCS_DESIGN_VDB)/snps/coverage/db/testdata $(VCS_DIR)/urgReport
+	@failed=0; \
+	for test in $(REGRESS_TESTS); do \
 		echo "=== [AES-$(AES_MODE)] Running $$test ==="; \
-		$(MAKE) --no-print-directory sim-vcs AES_MODE=$(AES_MODE) UVM_TEST=$$test WAVES=$(WAVES) || exit 1; \
-	done
-	$(URG) $(foreach t,$(REGRESS_TESTS),-dir $(COV_DIR)/$(t).vdb) \
+		$(MAKE) --no-print-directory sim-vcs AES_MODE=$(AES_MODE) UVM_TEST=$$test WAVES=$(WAVES) || failed=1; \
+		log="$(VCS_DIR)/$$test.log"; \
+		if grep -qE '^(UVM_ERROR|UVM_FATAL) +[^:]|UVM_(ERROR|FATAL) *: *[1-9]|^Error-' "$$log"; then \
+			printf '\033[1;31m'; \
+			echo "============================================================"; \
+			echo "FAIL: [AES-$(AES_MODE)] $$test ($$log)"; \
+			echo "============================================================"; \
+			grep -nE '^(UVM_ERROR|UVM_FATAL) +[^:]|UVM_(ERROR|FATAL) *: *[1-9]|^Error-' "$$log"; \
+			printf '\033[0m'; \
+			failed=1; \
+		fi; \
+	done; \
+	if [ $$failed -ne 0 ]; then \
+		printf '\033[1;31m=== [AES-$(AES_MODE)] REGRESSION FAILED ===\033[0m\n'; \
+		exit 1; \
+	fi
+	$(URG) -full64 \
+		-dir $(VCS_DESIGN_VDB) \
 		-format both -show tests \
 		-report $(VCS_DIR)/urgReport
 	@echo "=== [AES-$(AES_MODE)] Report: $(VCS_DIR)/urgReport/dashboard.html ==="
 
-# Run all configurations (128, 192, 256) independently
 regress-all:
-	@for mode in $(AES_MODES); do \
-		$(MAKE) --no-print-directory regress-mode AES_MODE=$$mode WAVES=$(WAVES) || exit 1; \
-	done
+	@failed_modes=""; \
+	for mode in $(AES_MODES); do \
+		$(MAKE) --no-print-directory regress-mode AES_MODE=$$mode WAVES=$(WAVES) || failed_modes="$$failed_modes $$mode"; \
+	done; \
+	if [ -n "$$failed_modes" ]; then \
+		printf '\033[1;31m============================================================\n'; \
+		echo "REGRESS-ALL FAILED FOR MODES:$$failed_modes"; \
+		echo "============================================================"; \
+		printf '\033[0m'; \
+		exit 1; \
+	fi; \
+	printf '\033[1;32m=== REGRESS-ALL PASSED (modes: $(AES_MODES)) ===\033[0m\n'
 
 # ----- Verilator -------------------------------------------------------------
 

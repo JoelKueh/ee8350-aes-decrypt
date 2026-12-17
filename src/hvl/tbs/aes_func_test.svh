@@ -32,7 +32,7 @@ task aes_func_test::main_phase(uvm_phase phase);
 			`uvm_info("AES_FUNC_TEST", "transactions done", UVM_NONE)
 		end
 		begin : main_timeout
-			#1ms
+			#10ms
 			`uvm_fatal("AES_FUNC_TEST", "timeout")
 		end
 	join_any

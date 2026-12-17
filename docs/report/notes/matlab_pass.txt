@@ -1,0 +1,22 @@
+Loaded 18 suites from vectors.tsv
+
+[PASS] FIPS197_128                  [AES-128] (1/1 vectors)
+[PASS] ECBDecrypt_128               [AES-128] (4/4 vectors)
+[PASS] GFSbox_128                   [AES-128] (7/7 vectors)
+[PASS] KeySbox_128                  [AES-128] (21/21 vectors)
+[PASS] VarTxt_128                   [AES-128] (128/128 vectors)
+[PASS] VarKey_128                   [AES-128] (128/128 vectors)
+[PASS] FIPS197_192                  [AES-192] (1/1 vectors)
+[PASS] ECBDecrypt_192               [AES-192] (4/4 vectors)
+[PASS] GFSbox_192                   [AES-192] (6/6 vectors)
+[PASS] KeySbox_192                  [AES-192] (24/24 vectors)
+[PASS] VarTxt_192                   [AES-192] (128/128 vectors)
+[PASS] VarKey_192                   [AES-192] (192/192 vectors)
+[PASS] FIPS197_256                  [AES-256] (1/1 vectors)
+[PASS] ECBDecrypt_256               [AES-256] (4/4 vectors)
+[PASS] GFSbox_256                   [AES-256] (5/5 vectors)
+[PASS] KeySbox_256                  [AES-256] (16/16 vectors)
+[PASS] VarTxt_256                   [AES-256] (128/128 vectors)
+[PASS] VarKey_256                   [AES-256] (256/256 vectors)
+
+Summary: 18/18 suites passed (1054 total blocks verified)

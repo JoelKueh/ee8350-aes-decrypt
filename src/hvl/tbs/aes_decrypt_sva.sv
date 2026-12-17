@@ -4,7 +4,9 @@
 // Property references are to docs/properties.md (FPV, Decrypt section).
 //
 
-module aes_decrypt_sva import aes_env_pkg::*; (
+`include "uvm_macros.svh"
+
+module aes_decrypt_sva (
 	input wire         clk,
 	input wire         rst,
 
@@ -16,6 +18,9 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	input wire [0:127] pt
 );
 
+	import uvm_pkg::*;
+	import aes_env_pkg::*;
+
 	wire s0    = decrypt_state == 15'b1;
 	wire ct_hs = ct_vld && ct_rdy;
 
@@ -25,7 +30,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 		@(posedge clk) rst |=> (s0 && !pt_vld);
 	endproperty
 	a_p_decrypt_reset: assert property (p_decrypt_reset)
-	else $error("Reset failed for Decrypt module");
+	else `uvm_error("AES_DECRYPT_SVA", "Reset failed for Decrypt module");
 	c_p_decrypt_reset: cover property (p_decrypt_reset);
 
 	// FPV_LD2 - ct_rdy high when in S0 with rkey_vld
@@ -34,7 +39,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 		(s0 && rkey_vld) |-> ct_rdy;
 	endproperty
 	a_p_decrypt_rdy: assert property (p_decrypt_rdy)
-	else $error("ct_rdy was low when decrypt state was S0 with rkey_vld");
+	else `uvm_error("AES_DECRYPT_SVA", "ct_rdy was low when decrypt state was S0 with rkey_vld");
 	c_p_decrypt_rdy: cover property (p_decrypt_rdy);
 
 	// FPV_LD3 - S0 Stability (No Handshake)
@@ -46,7 +51,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 		(s0 && !ct_hs) |=> s0;
 	endproperty
 	a_p_decrypt_s0_stability: assert property (p_decrypt_s0_stability)
-	else $error("Decrypt moved out of S0 without a handshake on the CT interface");
+	else `uvm_error("AES_DECRYPT_SVA", "Decrypt moved out of S0 without a handshake on CT");
 	c_p_decrypt_s0_stability: cover property (p_decrypt_s0_stability);
 
 	// FPV_LD4 - Plaintext Output Stability (pt_vld and pt)
@@ -58,7 +63,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 		(pt_vld && !ct_hs) |=> (pt_vld && $stable(pt));
 	endproperty
 	a_p_decrypt_output_stability: assert property (p_decrypt_output_stability)
-	else $error("pt_vld dropped or pt changed while idle with no handshake");
+	else `uvm_error("AES_DECRYPT_SVA", "pt_vld dropped or pt changed while idle");
 	c_p_decrypt_output_stability: cover property (p_decrypt_output_stability);
 
 	// Decrypt Transaction Coverage

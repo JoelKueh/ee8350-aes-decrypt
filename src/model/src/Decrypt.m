@@ -1,17 +1,20 @@
-function [P, RoundStates] = Decrypt(C, RoundKeys, NumRounds) %#codegen
+function P = Decrypt(C, RoundKeys, NumRounds) %#codegen
 	% AES Decryption Algorithm
 	% Input:  4x4 ciphertext matrix (C) and list of 4x4 round key matrices
-	% Output: 4x4 decrypted plaintext (P) and 4x4xNumRounds intermediate states
+	% Output: 4x4 decrypted plaintext (P)
 
 	coder.inline('never');
+    global HECTOR_FORMAL;
+    hectorFormal = coder.const(~isempty(HECTOR_FORMAL) && HECTOR_FORMAL);
 	assert(NumRounds == 10 || NumRounds == 12 || NumRounds == 14);
-
-	% RoundStates buffer for cutpoint analysis
-    RoundStates = zeros(4, 4, NumRounds, 'uint8');
 
     % Initial AddRoundKey using K_N (Stage 0)
     S = AddRoundKey(C, RoundKeys(:,:,NumRounds+1));
-    RoundStates(:, :, 1) = S;
+
+    % Force MATLAB to insert a HECTOR cutpoint if we are transpiling for HECTOR
+    if hectorFormal && (coder.target('C') || coder.target('C++'))
+        coder.ceval('cut_decrypt_state', int32(0), coder.ref(S));
+    end
 
     % Main decryption rounds: K_{N-1} down to K_1
     idx = 2;
@@ -21,7 +24,11 @@ function [P, RoundStates] = Decrypt(C, RoundKeys, NumRounds) %#codegen
         S = AddRoundKey(S, RoundKeys(:,:,r));
         S = InvMixColumns(S);
 
-        RoundStates(:, :, idx) = S;
+        % Force MATLAB to insert a HECTOR cutpoint if we are transpiling for HECTOR
+        if hectorFormal && (coder.target('C') || coder.target('C++'))
+            coder.ceval('cut_state', int32(idx - 1), coder.ref(S));
+        end
+
         idx = idx + 1;
     end
 

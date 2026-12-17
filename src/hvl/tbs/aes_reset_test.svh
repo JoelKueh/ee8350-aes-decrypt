@@ -6,8 +6,14 @@
 class aes_reset_test extends aes_base_test;
 	`uvm_component_utils(aes_reset_test)
 
-	int reset_count = 100;
-	int ct_count = 3; // NOTE: burst must never finish before reset
+	class reset_delay;
+		randc int unsigned delay;
+		constraint c_range { delay inside {[0:3*LATENCY+2]}; }
+	endclass
+
+	int reset_count = 500;
+	int pre_rst_ct_count = 5;
+	int post_rst_ct_count = 2;
 
 	extern function new(string name = "aes_reset_test", uvm_component parent = null);
 	extern virtual task main_phase(uvm_phase phase);
@@ -46,12 +52,23 @@ task aes_reset_test::run_reset_iteration();
 	fork
 		begin
 			vseq = aes_burst_vseq#()::type_id::create("vseq");
-			vseq.ct_count = ct_count;
+			vseq.ct_count = pre_rst_ct_count;
+			vseq.fixed_delay = 20 - LATENCY; // Total 20 cycle per keyexp/decrypt
 			vseq.start(env.vsqr);
 			env.sb.wait_for_done();
+			`uvm_fatal("AES_RESET_TEST", "Burst vseq completed before reset")
 		end
 		begin
-			rst_bfm.wait_delay($urandom_range(20, 0));
+			int unsigned delay_cycles;
+			if (!std::randomize(delay_cycles) with {
+				delay_cycles dist {
+					[ 0:20] :/ 50, // Target KeyExpand state
+					[20:40] :/ 50  // Target Decrypt state
+				};
+			}) begin
+				`uvm_fatal("AES_RESET_TEST", "Randomization failed for delay_cycles")
+			end
+			rst_bfm.wait_delay(delay_cycles);
 			rst_bfm.do_reset();
 		end
 	join_any
@@ -64,7 +81,8 @@ task aes_reset_test::run_reset_iteration();
 	// Send a sequence of transactions to verify DUT state post-reset.
 	`uvm_info("AES_RESET_TEST", "starting post-reset sequence", UVM_HIGH)
 	vseq = aes_burst_vseq#()::type_id::create("vseq");
-	vseq.ct_count = ct_count;
+	vseq.ct_count = post_rst_ct_count;
+	vseq.fixed_delay = 0;
 	vseq.start(env.vsqr);
 	env.sb.wait_for_done();
 endtask

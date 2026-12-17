@@ -3,6 +3,8 @@
 // Top level-coverage for the AES core.
 //
 
+`include "uvm_macros.svh"
+
 module aes_cov import aes_env_pkg::*; #(
 	parameter int MAX_DELAY = 18
 ) (

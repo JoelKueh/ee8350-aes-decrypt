@@ -5,8 +5,6 @@
 // and runs the test.
 //
 
-`include "uvm_macros.svh"
-
 module aes_tb ();
 
 	import uvm_pkg::*;
@@ -23,7 +21,7 @@ module aes_tb ();
 	sync_reset_bfm m_rst (.*);
 
     // Parameterizable DUT instantiation
-    aes_adapter#(KEYLEN) dut_adapter (.*);
+    aes_adapter dut_adapter (.*);
 
 	// Drive the clock signal
 	initial begin

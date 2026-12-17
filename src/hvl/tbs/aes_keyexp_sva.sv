@@ -4,6 +4,8 @@
 // Property references are to docs/properties.md (FPV, KeyExpand section).
 //
 
+`include "uvm_macros.svh"
+
 module aes_keyexp_sva (
 	input wire       clk,
 	input wire       rst,
@@ -15,6 +17,9 @@ module aes_keyexp_sva (
 	input wire       kt_vld,
 	input wire       kt_rdy
 );
+	
+	import uvm_pkg::*;
+	import aes_env_pkg::*;
 
 	wire s0    = ~|keyexp_state;
 	wire kt_hs = kt_vld && kt_rdy;
@@ -27,7 +32,7 @@ module aes_keyexp_sva (
 		@(posedge clk) rst |=> (s0 && rcon == 8'h01);
 	endproperty
 	a_p_keyexp_reset: assert property (p_keyexp_reset)
-	else $error("Reset failed for KeyExpander module");
+	else `uvm_error("AES_KEYEXP_SVA", "Reset failed");
 	c_p_keyexp_reset: cover property (p_keyexp_reset);
 
 	// kt_rdy State Mapping
@@ -38,7 +43,7 @@ module aes_keyexp_sva (
 		(s0 && decrypt_idle) -> kt_rdy;
 	endproperty
 	a_p_keyexp_ready: assert property (p_keyexp_ready)
-	else $error("kt_rdy was low when KeyExpander was in state 0");
+	else `uvm_error("AES_KEYEXP_SVA", "kt_rdy was low when KeyExpander was in state 0");
 	c_p_keyexp_ready: cover property (p_keyexp_ready);
 
 	// S0 Stability (No Handshake)
@@ -52,7 +57,7 @@ module aes_keyexp_sva (
 		(s0 && !kt_hs) |=> s0;
 	endproperty
 	a_p_keyexp_s0_stability: assert property (p_keyexp_s0_stability)
-	else $error("KeyExpander state changed without a handshake on kt");
+	else `uvm_error("AES_KEYEXP_SVA", "KeyExpander state changed without a handshake on kt");
 	c_p_keyexp_s0_stability: cover property (p_keyexp_s0_stability);
 
 	// Rcon Stability in S0 (No Handshake)
@@ -64,7 +69,7 @@ module aes_keyexp_sva (
 		(s0 && !kt_hs && rcon == 8'h01) |=> (rcon == 8'h01);
 	endproperty
 	a_p_keyexp_rcon_stability: assert property (p_keyexp_rcon_stability)
-	else $error("KeyExpander round constant changed without a handshake on kt");
+	else `uvm_error("AES_KEYEXP_SVA", "Round constant changed without a handshake on kt");
 	c_p_keyexp_rcon_stability: cover property (p_keyexp_rcon_stability);
 
 	// NOTE: I need a return to initial state check in DPV to fully verify.

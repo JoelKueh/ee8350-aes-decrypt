@@ -6,9 +6,7 @@
 
 `include "uvm_macros.svh"
 
-module aes_adapter#(
-    parameter int KEYLEN
-) (
+module aes_adapter import aes_env_pkg::*; (
     input logic clk,
     input logic rst,
     rv_if.slv m_kt,

@@ -11,6 +11,7 @@ class aes_burst_vseq #(
 
 	CT_ITEM ct_items[];
 	KT_ITEM kt_item;
+	int fixed_delay;
 	bit random;
 
 	`uvm_declare_p_sequencer(aes_vsqr#(CT_ITEM, KT_ITEM))
@@ -34,6 +35,7 @@ endclass
 function aes_burst_vseq::new(string name = "aes_burst_vseq");
 	super.new(name);
 	random = 1'b1;
+	fixed_delay = -1;
 endfunction
 
 // body: Drives data to the ct and kt sequencers.
@@ -56,6 +58,9 @@ task aes_burst_vseq::body();
 	end else begin
 		kt_seq.items = '{kt_item};
 	end
+
+	ct_seq.fixed_delay = fixed_delay;
+	kt_seq.fixed_delay = fixed_delay;
 
 	// Start the sequences on the sequencers.
 	kt_seq.start(p_sequencer.kt_sqr, this);

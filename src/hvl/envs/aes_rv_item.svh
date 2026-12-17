@@ -1,4 +1,4 @@
-// aes_rv_item.sv
+// aes_rv_item.svh
 //
 // Ready/valid text item.
 // Stores data in reversed order as [0:WIDTH-1] to match FIPS-197.

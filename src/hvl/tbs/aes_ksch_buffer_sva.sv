@@ -4,7 +4,9 @@
 // Property references are to docs/properties.md (FPV, Decrypt section).
 //
 
-module aes_ksch_buffer_sva import aes_env_pkg::*; (
+`include "uvm_macros.svh"
+
+module aes_ksch_buffer_sva (
     input wire clk,
     input wire rst,
 
@@ -15,6 +17,9 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	input wire         rkey_vld_out,
 	input wire         next_rkey
 ); 
+
+	import uvm_pkg::*;
+	import aes_env_pkg::*;
 
 	// Behavioral scoreboard to verify LIFO buffer behavior
     logic [127:0] exp_data[KSCH_BUFFER_DEPTH];
@@ -45,7 +50,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 		@(posedge clk) rst |=> (rkey_vld_out == 0);
 	endproperty
 	a_p_ksch_buffer_reset: assert property (p_ksch_buffer_reset)
-	else $error("Key Schedule Buffer was not empty after reset");
+	else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer was not empty after reset");
 	c_p_ksch_buffer_reset: cover property (p_ksch_buffer_reset);
 
 	// Buffer Fillable - rkey_vld_out eventually high (liveness)
@@ -58,7 +63,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 		rkey_vld_in[*LATENCY] |=> (rkey_vld_out == !rkey_vld_in);
 	endproperty
 	a_p_ksch_buffer_fillable: assert property (p_ksch_buffer_fillable)
-	else $error("Key Schedule Buffer failed to fill");
+	else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer failed to fill");
 	c_p_ksch_buffer_fillable: cover property (p_ksch_buffer_fillable);
 
 	// Valid Stability - rkey_vld_out stays high when rkey_vld_in and reset are low
@@ -71,7 +76,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 		(rkey_vld_out && !rkey_vld_in) ##1 (!rkey_vld_in) |-> rkey_vld_out;
 	endproperty
 	a_p_ksch_buffer_valid_stable: assert property (p_ksch_buffer_valid_stable)
-	else $error("Key Schedule Buffer valid out dropped without valid in");
+	else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer valid out dropped without valid in");
 	c_p_ksch_buffer_valid_stable: cover property (p_ksch_buffer_valid_stable);
 
 	// Key Schedule Buffer Overwrite Protection
@@ -83,7 +88,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 		rkey_vld_in |=> (exp_rd_ptr == KSCH_BUFFER_DEPTH - 1);
 	endproperty
 	a_p_ksch_buffer_no_overwrite: assert property (p_ksch_buffer_no_overwrite)
-	else $error("Key Schedule Buffer was overwritten while decrypt was non-idle");
+	else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer was overwritten while decrypt was non-idle");
 	c_p_ksch_buffer_no_overwrite: cover property (p_ksch_buffer_no_overwrite);
 
 	// Reverse-Order Data Correctness - Symbolic Scoreboard
@@ -96,7 +101,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
         rkey_vld_out |-> rkey_out == exp_data[exp_rd_ptr];
     endproperty
     a_p_ksch_buffer_lifo: assert property (p_ksch_buffer_lifo)
-    else $error("Key Schedule Buffer data missmatch");
+    else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer data missmatch");
 
 	// Complete Key Schedule Write Coverage
 	// - FPV_LB4 — rkey_out data matches scoreboard model

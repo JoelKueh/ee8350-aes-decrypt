@@ -4,12 +4,16 @@
 // Implements a pin-level X-Propagation check.
 //
 
+`include "uvm_macros.svh"
+
 interface rv_if#(
     parameter int DATA_W
 ) (
     input wire clk,
     input wire rst
 );
+
+	import uvm_pkg::*;
 
     // Signal declarations
     wire              valid;
@@ -99,7 +103,7 @@ interface rv_if#(
         valid |-> !$isunknown(data);
     endproperty
     a_p_rv_data_x_prop: assert property (p_rv_data_x_prop)
-    else $error("Invalid data on ready/valid interface");
+    else `uvm_error("RV_IF", "Invalid data on ready/valid interface");
     c_p_rv_data_x_prop: cover property (p_rv_data_x_prop);
 
     property p_rv_valid_x_prop;
@@ -107,7 +111,7 @@ interface rv_if#(
         !$isunknown(valid);
     endproperty
     a_p_rv_valid_x_prop: assert property (p_rv_valid_x_prop)
-    else $error("Invalid valid on ready/valid interface");
+    else `uvm_error("RV_IF", "Invalid valid on ready/valid interface");
     c_p_rv_valid_x_prop: cover property (p_rv_valid_x_prop);
 
     property p_rv_ready_x_prop;
@@ -115,7 +119,7 @@ interface rv_if#(
         !$isunknown(ready);
     endproperty
     a_p_rv_ready_x_prop: assert property (p_rv_ready_x_prop)
-    else $error("Invalid ready on ready/valid interface");
+    else `uvm_error("RV_IF", "Invalid ready on ready/valid interface");
     c_p_rv_ready_x_prop: cover property (p_rv_ready_x_prop);
 
 endinterface
