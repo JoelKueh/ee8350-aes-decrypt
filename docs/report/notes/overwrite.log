@@ -1,0 +1,6 @@
+"/home/kuehn348/src/ee8350/aes-decode-remote/src/hvl/tbs/aes_ksch_buffer_sva.sv", 85: aes_tb.dut_adapter.dut_128.dut.KschBuffer_u.ksch_buffer_sva.a_p_ksch_buffer_no_overwrite: started at 492185000ps failed at 492195000ps
+Error: "/home/kuehn348/src/ee8350/aes-decode-remote/src/hvl/tbs/aes_ksch_buffer_sva.sv", 85: aes_tb.dut_adapter.dut_128.dut.KschBuffer_u.ksch_buffer_sva.a_p_ksch_buffer_no_overwrite: at time 492195000 ps
+Key Schedule Buffer was overwritten while decrypt was non-idle
+"/home/kuehn348/src/ee8350/aes-decode-remote/src/hvl/tbs/aes_ksch_buffer_sva.sv", 85: aes_tb.dut_adapter.dut_128.dut.KschBuffer_u.ksch_buffer_sva.a_p_ksch_buffer_no_overwrite: started at 492195000ps failed at 492205000ps
+Error: "/home/kuehn348/src/ee8350/aes-decode-remote/src/hvl/tbs/aes_ksch_buffer_sva.sv", 85: aes_tb.dut_adapter.dut_128.dut.KschBuffer_u.ksch_buffer_sva.a_p_ksch_buffer_no_overwrite: at time 492205000 ps
+

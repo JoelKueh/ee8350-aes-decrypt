@@ -69,6 +69,16 @@ module aes_decrypt128(
 	// Key Expander side
 	wire	[0:127]	rkey_keyexp;
 	wire	rkey_vld_keyexp;
+
+	// JOEL - Fixing Key Schedule Buffer Overwrite Bug
+	// - DUT advertizes kt_rdy when decryption engine is busy
+	// - The key expander module can therefore write to the buffer while the DUT is waiting.
+	// - ct handshake is blocked by combinational path from kt_vld to rkey_vld_decrypt to ct_rdy
+	// - kt handshake is not blocked by decrypt state at all.
+	wire dec_kt_allow  = decrypt_u.decrypt_state[0] == 1'b1 || decrypt_u.last_round;
+	wire keyexp_kt_vld = kt_vld && dec_kt_allow;
+	wire keyexp_kt_rdy;
+	assign kt_rdy = keyexp_kt_rdy && dec_kt_allow;
 	
 	(* KEEP_HIRARACHY = "yes" *) KschBuffer KschBuffer_u(.rkey_in(rkey_keyexp),
 							.rkey_vld_in(rkey_vld_keyexp),
@@ -82,8 +92,8 @@ module aes_decrypt128(
 							
 	(* KEEP_HIRARACHY = "yes" *) KeyExpand128 KeyExpand128_u(
 							.kt(kt),
-							.kt_vld(kt_vld),
-							.kt_rdy(kt_rdy),
+							.kt_vld(keyexp_kt_vld),
+							.kt_rdy(keyexp_kt_rdy),
 							.rkey(rkey_keyexp),
 							.rkey_vld(rkey_vld_keyexp),
 							.rkey_last(),
