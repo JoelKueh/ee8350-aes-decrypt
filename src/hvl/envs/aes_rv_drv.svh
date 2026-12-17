@@ -8,6 +8,7 @@ class aes_rv_drv#(type REQ, type VIF) extends uvm_driver#(REQ);
 	`uvm_component_param_utils(aes_rv_drv#(REQ, VIF))
 
 	VIF rv_vif;
+	bit in_flight;
 
 	extern function new(string name, uvm_component parent);
 	extern virtual function void build_phase(uvm_phase phase);
@@ -42,6 +43,10 @@ task aes_rv_drv::run_phase(uvm_phase phase);
 		join_any
 		disable fork;
 
+		if (in_flight) begin
+			seq_item_port.item_done();
+			in_flight = 1'b0;
+		end
 		rv_vif.reset_mstr_signals();
 	end
 endtask
@@ -50,8 +55,10 @@ endtask
 task aes_rv_drv::run_driver();
 	forever begin
 		seq_item_port.get_next_item(req);
+		in_flight = 1'b1;
 		rv_vif.wait_delay(req.delay);
 		rv_vif.drive_data(req.data);
 		seq_item_port.item_done();
+		in_flight = 1'b0;
 	end
 endtask

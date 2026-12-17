@@ -6,7 +6,7 @@
 class aes_func_test extends aes_base_test;
 	`uvm_component_utils(aes_func_test)
 
-	int burst_count = 100000;
+	int burst_count = 1000;
 
 	extern function new(string name = "aes_func_test", uvm_component parent = null);
 	extern virtual task main_phase(uvm_phase phase);

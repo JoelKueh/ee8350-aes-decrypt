@@ -9,18 +9,23 @@ SHELL       := /bin/zsh
 TOP_MODULE ?= aes_tb
 UVM_TEST   ?= aes_smoke_test
 BUILD_DIR  ?= build
-VCS_DIR    := $(BUILD_DIR)/vcs/$(TOP_MODULE)
-VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)
+VCS_DIR    := $(BUILD_DIR)/vcs/$(TOP_MODULE)_$(AES_MODE)
+VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)_$(AES_MODE)
+AES_MODE   ?= 128
+export AES_MODE
 
 # Tooling Configuration
 VCS        ?= vcs
 VERILATOR  ?= verilator
 VCF        ?= vcf
 VCF_TCL    ?= $(realpath scripts/run_hector.tcl)
+URG        ?= urg
 
-# AES Mode Configuration
-AES_MODE   ?= 128
-export AES_MODE
+# Regression & Coverage Configuration
+AES_MODES     ?= 128 192 256
+REGRESS_TESTS ?= aes_func_test aes_reset_test aes_kat_test
+VCS_CM_FLAGS  := -cm line+cond+fsm+tgl+branch+assert
+WAVES         ?= 0
 
 # Source Directory Configuration
 SPC_DIR := $(realpath src/model/codegen/lib/aes_$(AES_MODE)/standalone)
@@ -77,7 +82,6 @@ HVL_SRCS := $(HVL_DIR)/bfms/sync_reset_bfm.sv \
 			$(HVL_DIR)/tbs/aes_test_pkg.sv \
 			$(HVL_DIR)/tbs/aes_tb.sv
 
-
 # Flags for including the different DPI modules
 VCS_DPI_ARGS := -sv_lib $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
 				-sv_lib $(DPI_DIR)/Decrypt192/libDecrypt192_dpi \
@@ -89,7 +93,7 @@ VL_DPI_ARGS  := $(foreach d,$(DPI_DIRS),-L$(d)) \
 
 # Flags for running with different toolchains
 UVM_VCS_HOME       := ${UVM_HOME}
-UVM_VCS_ARGS       := -kdb -full64 -cm line+cond+fsm -Mupdate +v2k -sverilog \
+UVM_VCS_ARGS       := -kdb -full64 $(VCS_CM_FLAGS) -Mupdate +v2k -sverilog -assert svaext \
 					  -timescale=1ns/10ps +incdir+${UVM_VCS_HOME}/src ${UVM_VCS_HOME}/src/uvm.sv \
 					  $(foreach d,$(HVL_INC_DIRS),+incdir+$(d)) \
 					  ${UVM_VCS_HOME}/src/dpi/uvm_dpi.cc -CFLAGS -DVCS -l ${VCS_DIR}/compile.log \
@@ -104,21 +108,51 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 					  --vpi --debugi-V3Param 9
 
 .DEFAULT_GOAL := sim-vl
-.PHONY: build-vcs sim-vcs build-vl sim-vl dpv gen-formal gen-dpi clean
+.PHONY: build-vcs sim-vcs regress-mode regress-all build-vl sim-vl dpv gen-formal gen-dpi clean
 
 # ----- VCS -------------------------------------------------------------------
 
 FSDB_FILE ?= $(VCS_DIR)/$(UVM_TEST).fsdb
+COV_DIR   := $(VCS_DIR)/cov
 
 build-vcs: $(HVL_SRCS) $(HDL_SRCS)
 	@mkdir -p $(VCS_DIR)
 	$(VCS) $(UVM_VCS_ARGS) $(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
 
 sim-vcs: build-vcs
+	@mkdir -p $(COV_DIR)
+ifeq ($(WAVES),1)
 	@printf 'fsdbDumpfile %s\nfsdbDumpvars 0 %s "+all"\nrun\nquit\n' \
 		"$(FSDB_FILE)" "$(TOP_MODULE)" > $(VCS_DIR)/dump.tcl
-	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) +UVM_TESTNAME=$(UVM_TEST) \
-		-l $(VCS_DIR)/$(UVM_TEST).log -ucli -do $(VCS_DIR)/dump.tcl
+	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) $(VCS_CM_FLAGS) \
+		-cm_dir $(COV_DIR)/$(UVM_TEST).vdb \
+		+UVM_TESTNAME=$(UVM_TEST) \
+		-l $(VCS_DIR)/$(UVM_TEST).log \
+		-ucli -do $(VCS_DIR)/dump.tcl
+else
+	./$(VCS_DIR)/simv $(VCS_DPI_ARGS) $(VCS_CM_FLAGS) \
+		-cm_dir $(COV_DIR)/$(UVM_TEST).vdb \
+		+UVM_TESTNAME=$(UVM_TEST) \
+		-l $(VCS_DIR)/$(UVM_TEST).log
+endif
+
+# Run all tests for a single AES_MODE and generate its merged coverage report
+regress-mode: build-vcs
+	@rm -rf $(COV_DIR) $(VCS_DIR)/urgReport
+	@for test in $(REGRESS_TESTS); do \
+		echo "=== [AES-$(AES_MODE)] Running $$test ==="; \
+		$(MAKE) --no-print-directory sim-vcs AES_MODE=$(AES_MODE) UVM_TEST=$$test WAVES=$(WAVES) || exit 1; \
+	done
+	$(URG) $(foreach t,$(REGRESS_TESTS),-dir $(COV_DIR)/$(t).vdb) \
+		-format both -show tests \
+		-report $(VCS_DIR)/urgReport
+	@echo "=== [AES-$(AES_MODE)] Report: $(VCS_DIR)/urgReport/dashboard.html ==="
+
+# Run all configurations (128, 192, 256) independently
+regress-all:
+	@for mode in $(AES_MODES); do \
+		$(MAKE) --no-print-directory regress-mode AES_MODE=$$mode WAVES=$(WAVES) || exit 1; \
+	done
 
 # ----- Verilator -------------------------------------------------------------
 

@@ -19,7 +19,11 @@ class aes_burst_vseq #(
 	`uvm_object_utils_end
 
 	constraint c_ct_count {
-		soft ct_count inside {[0:16]};
+		soft ct_count dist {
+			0      :/ 30,
+			[1:15] :/ 40,
+			16     :/ 30
+		};
 	}
 
 	extern function new(string name = "aes_burst_vseq");

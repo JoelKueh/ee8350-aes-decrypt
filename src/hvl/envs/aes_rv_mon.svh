@@ -34,12 +34,8 @@ endfunction
 
 // run_phase: Drive text on the ready/valid interface.
 task aes_rv_mon::run_phase(uvm_phase phase);
-	REQ req;
-	req = REQ::type_id::create("req");
-
 	forever begin
 		rv_vif.wait_for_reset(0);
-
 		fork
 			run_monitor();
 			rv_vif.wait_for_reset(1);
@@ -49,6 +45,8 @@ task aes_rv_mon::run_phase(uvm_phase phase);
 endtask
 
 task aes_rv_mon::run_monitor();
+	REQ req;
+	req = REQ::type_id::create("req");
 	forever begin
 		rv_vif.get_data(req.data);
 		mon_ap.write(req);

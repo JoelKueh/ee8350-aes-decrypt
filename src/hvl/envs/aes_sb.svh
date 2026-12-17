@@ -17,8 +17,7 @@ class aes_sb extends uvm_component;
 	pt_t exp_q[$]; // Expected queue of plaintext at the output
 
 	chandle aes_reference;
-
-	event pt_ev;
+	int pending_cnt;
 
 	uvm_analysis_imp_ct#(txt_item_t, aes_sb) ct_ap;
 	uvm_analysis_imp_kt#(key_item_t, aes_sb) kt_ap;
@@ -42,6 +41,7 @@ endclass
 // Constructor: Creates a new instance of the aes_scoreboard
 function aes_sb::new(string name, uvm_component parent);
 	super.new(name, parent);
+	pending_cnt = 0;
 endfunction
 
 // build_phase: Initializes the C model and instantiates the analysis ports
@@ -90,13 +90,14 @@ endfunction
 // clear: Clears the scoreboard (used during reset test)
 function void aes_sb::clear();
 	exp_q.delete();
-	-> pt_ev;
+	pending_cnt = 0;
+	kt          = '0;
+	kt_prev     = '0;
+	kt_time     = 0;
 endfunction
 
 task aes_sb::wait_for_done();
-	while (exp_q.size() > 0) begin
-		@(pt_ev);
-	end
+	wait (pending_cnt == 0);
 endtask
 
 // write_ct: Write handler for the ct analysis port.
@@ -112,6 +113,7 @@ function void aes_sb::write_ct(txt_item_t item);
 	end
 
 	exp_q.push_back(predict_pt(item.data, kt_in_use));
+	pending_cnt++;
 endfunction
 
 // write_kt: Write handler for the kt analysis port.
@@ -128,15 +130,21 @@ endfunction
 
 // write_pt: Write handler for the pt analysis port.
 function void aes_sb::write_pt(txt_item_t item);
-	pt_t pt = exp_q.pop_front();
+	pt_t pt;
+
+	if (exp_q.size() == 0) begin
+		`uvm_error("AES_SB", "Unexpected plaintext detected on pt interface")
+		return;
+	end
+
+	pt = exp_q.pop_front();
+	pending_cnt--;
 
 	if (pt != item.data) begin
 		`uvm_error("AES_SB", $sformatf(
 			"Missmatch in plaintext output: act_pt=0x%0h exp_pt=0x%0h", item.data, pt
 		))
 	end
-
-	-> pt_ev;
 endfunction
 
 function aes_env_pkg::pt_t aes_sb::predict_pt(ct_t ct, kt_t kt);

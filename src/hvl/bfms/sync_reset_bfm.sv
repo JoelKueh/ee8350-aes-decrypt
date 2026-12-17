@@ -21,8 +21,19 @@ interface sync_reset_bfm #(
 		input  rst;
 	endclocking
 
+	task automatic wait_delay(int unsigned delay);
+		repeat (delay) @(mon_cb);
+	endtask
+
 	task automatic drive(input logic value);
 		drv_cb.rst <= value;
+		@(drv_cb);
+	endtask
+
+	task automatic do_reset(input int unsigned cycles = 5);
+		drv_cb.rst <= 1'b1;
+		repeat (cycles) @(drv_cb);
+		drv_cb.rst <= 1'b0;
 		@(drv_cb);
 	endtask
 
