@@ -1,6 +1,7 @@
 // aes_rv_drv.svh
 //
 // Ready/valid interface driver for driving ct and kt interfaces.
+// This only implements the mstr side of the rv driver. Does not implement slv side.
 //
 
 class aes_rv_drv#(type REQ, type VIF) extends uvm_driver#(REQ);
@@ -11,6 +12,7 @@ class aes_rv_drv#(type REQ, type VIF) extends uvm_driver#(REQ);
 	extern function new(string name, uvm_component parent);
 	extern virtual function void build_phase(uvm_phase phase);
 	extern virtual task run_phase(uvm_phase phase);
+	extern virtual task run_driver();
 endclass
 
 // Constructor: Instantiate a new driver
@@ -32,8 +34,23 @@ task aes_rv_drv::run_phase(uvm_phase phase);
 	REQ req;
 
 	forever begin
+		rv_vif.wait_for_reset(0);
+
+		fork
+			run_driver();
+			rv_vif.wait_for_reset(1);
+		join_any
+		disable fork;
+
+		rv_vif.reset_mstr_signals();
+	end
+endtask
+
+// run_driver: Run the driver (drive requests in a forever loop).
+task aes_rv_drv::run_driver();
+	forever begin
 		seq_item_port.get_next_item(req);
-		// TODO: Insert delay between CT/PT sending.
+		rv_vif.wait_delay(req.delay);
 		rv_vif.drive_data(req.data);
 		seq_item_port.item_done();
 	end

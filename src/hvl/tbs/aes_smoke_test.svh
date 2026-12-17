@@ -19,16 +19,14 @@ task aes_smoke_test::main_phase(uvm_phase phase);
 
 	fork
 		begin : main_thread
-			aes_vseq vseq;
+			aes_burst_vseq vseq;
 
 			`uvm_info("AES_SMOKE_TEST", "starting transactions", UVM_NONE)
-			vseq = aes_vseq#()::type_id::create("vseq");
+			vseq = aes_burst_vseq#()::type_id::create("vseq");
 			vseq.ct_count = 1;
-			vseq.kt_count = 1;
-			fork
-				env.sb.wait_for_pt(1);
-				vseq.start(env.vsqr);
-			join
+			vseq.start(env.vsqr);
+			env.sb.wait_for_done();
+			`uvm_info("AES_SMOKE_TEST", "transactions done", UVM_NONE)
 		end
 		begin : main_timeout
 			#10us

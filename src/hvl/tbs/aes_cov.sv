@@ -28,6 +28,21 @@ module aes_cov #(
 	wire ct_hs = ct_vld && ct_rdy;
 	wire kt_hs = kt_vld && kt_rdy;
 
+	// Define a covergroup for edge cases on simultaneous control signals.
+	covergroup cg_simul;
+		cp_kt_vld_on_ct_hs: coverpoint kt_vld iff (!rst && ct_hs) {
+			bins asserted = {1'b1};
+		}
+
+		// NOTE: kt_vld_on_ct_hs is impossible as ct_rdy is gated on !kt_vld.
+		// kt_hs takes precedence when ct_hs and kt_hs are both possible simultaneously.
+
+		cp_rst_on_hs: coverpoint {ct_hs, kt_hs} iff (rst) {
+			bins ct = {2'b10};
+			bins kt = {2'b01};
+		}
+	endgroup
+
     // Define a covergroup for post handshake delay timing
     covergroup cg_timing;
 		option.per_instance = 1;
@@ -57,6 +72,7 @@ module aes_cov #(
 	endgroup
 
 	// Instantiate the covergroups
+	cg_simul simul 			= new();
 	cg_timing ct_vld_timing = new();
 	cg_timing kt_vld_timing = new();
 	cg_timing rst_timing    = new();
@@ -66,15 +82,14 @@ module aes_cov #(
 	initial begin
 		cyc_past_ct_hs = 0;
 		cyc_past_kt_hs = 0;
-
 		ct_seen_hs = 0;
 		kt_seen_hs = 0;
-
 		back_to_back_ct_cnt = 0;
 	end
 
     always @(posedge clk) begin
 		// Sample the current values before the counters are updated
+		simul.sample();
 		if (ct_vld) ct_vld_timing.sample();
 		if (kt_vld) kt_vld_timing.sample();
 		if (rst)    rst_timing.sample();
@@ -95,7 +110,7 @@ module aes_cov #(
 			if (ct_hs) begin
 				cyc_past_ct_hs <= 0;
 				ct_seen_hs     <= 1'b1;
-				back_to_back_ct_cnt <= (back_to_back_ct_cnt < 16) ? back_to_back_ct_cnt + 1 : 15;
+				back_to_back_ct_cnt <= (back_to_back_ct_cnt < 15) ? back_to_back_ct_cnt + 1 : 15;
 			end else if (ct_seen_hs && cyc_past_ct_hs < MAX_DELAY) begin
 				cyc_past_ct_hs <= cyc_past_ct_hs + 1;
 			end

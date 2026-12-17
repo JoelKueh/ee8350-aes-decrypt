@@ -18,7 +18,7 @@ class aes_sb extends uvm_component;
 
 	chandle aes_reference;
 
-	int obs_pt_cnt;
+	event pt_ev;
 
 	uvm_analysis_imp_ct#(txt_item_t, aes_sb) ct_ap;
 	uvm_analysis_imp_kt#(key_item_t, aes_sb) kt_ap;
@@ -30,7 +30,7 @@ class aes_sb extends uvm_component;
 	extern virtual function void final_phase(uvm_phase phase);
 
 	extern function void clear();
-	extern task wait_for_pt(int unsigned count);
+	extern task wait_for_done();
 
 	extern function void write_ct(txt_item_t item);
 	extern function void write_kt(key_item_t item);
@@ -51,8 +51,6 @@ function void aes_sb::build_phase(uvm_phase phase);
 	ct_ap = new("ct_ap", this);
 	kt_ap = new("kt_ap", this);
 	pt_ap = new("pt_ap", this);
-
-	obs_pt_cnt = 0;
 
 	if (KEYLEN == 128) begin
 		aes_reference = DPI_Decrypt128_initialize(aes_reference);
@@ -92,13 +90,13 @@ endfunction
 // clear: Clears the scoreboard (used during reset test)
 function void aes_sb::clear();
 	exp_q.delete();
-	obs_pt_cnt = 0;
+	-> pt_ev;
 endfunction
 
-// wait_for_pt: Waits for the specified amount of plain text beats
-task aes_sb::wait_for_pt(int unsigned count);
-	int unsigned target = obs_pt_cnt + count;
-	wait (obs_pt_cnt >= target);
+task aes_sb::wait_for_done();
+	while (exp_q.size() > 0) begin
+		@(pt_ev);
+	end
 endtask
 
 // write_ct: Write handler for the ct analysis port.
@@ -138,7 +136,7 @@ function void aes_sb::write_pt(txt_item_t item);
 		))
 	end
 
-	obs_pt_cnt += 1;
+	-> pt_ev;
 endfunction
 
 function aes_env_pkg::pt_t aes_sb::predict_pt(ct_t ct, kt_t kt);

@@ -54,7 +54,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB2 — rkey_vld_out == 1 on cycle LATENCY iff not back-to-back fill.
 	//   - With back-to-back fill (rkey_vld_in on LATENCY), rkey_vld_out stays low.
 	property p_ksch_buffer_fillable;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		rkey_vld_in[*LATENCY] |=> (rkey_vld_out == !rkey_vld_in);
 	endproperty
 	a_p_ksch_buffer_fillable: assert property (p_ksch_buffer_fillable)
@@ -67,7 +67,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_AB6 — reset low on c0 and c1
 	// - FPV_LB3 — rkey_vld_out == 1 on c1
 	property p_ksch_buffer_valid_stable;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(rkey_vld_out && !rkey_vld_in) ##1 (!rkey_vld_in) |-> rkey_vld_out;
 	endproperty
 	a_p_ksch_buffer_valid_stable: assert property (p_ksch_buffer_valid_stable)
@@ -79,12 +79,12 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	//   - This covers simultaneous handshake on ct and kt.
 	//   - This also covers any handshake on kt what would overwrite a key that ct needs.
 	property p_ksch_buffer_no_overwrite;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		rkey_vld_in |=> (exp_rd_ptr == KSCH_BUFFER_DEPTH - 1);
 	endproperty
-	a_p_keyexp_no_overwrite: assert property (p_keyexp_no_overwrite)
+	a_p_ksch_buffer_no_overwrite: assert property (p_ksch_buffer_no_overwrite)
 	else $error("Key Schedule Buffer was overwritten while decrypt was non-idle");
-	c_p_keyexp_no_overwrite: cover property (p_keyexp_no_overwrite);
+	c_p_ksch_buffer_no_overwrite: cover property (p_ksch_buffer_no_overwrite);
 
 	// Reverse-Order Data Correctness - Symbolic Scoreboard
 	// - Aux. state: write pointer exp_wr_ptr, read pointer exp_rd_ptr, data array exp_data.
@@ -92,7 +92,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB4 — rkey_out data matches scoreboard model
 	//   - Proves all round keys are stored and delivered reverse order.
     property p_ksch_buffer_lifo;
-        @(posedge clk) disable iff (rst)
+        @(posedge clk) sync_accept_on (rst)
         rkey_vld_out |-> rkey_out == exp_data[exp_rd_ptr];
     endproperty
     a_p_ksch_buffer_lifo: assert property (p_ksch_buffer_lifo)
@@ -102,7 +102,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB4 — rkey_out data matches scoreboard model
 	//   - Coverage specifically for the write case
 	property p_ksch_buffer_filled;
-	    @(posedge clk) disable iff (rst)
+	    @(posedge clk) sync_accept_on (rst)
 	    rkey_vld_in[*LATENCY];
 	endproperty
 	c_ksch_buffer_filled: cover property (p_ksch_buffer_filled);
@@ -111,7 +111,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB4 — rkey_out data matches scoreboard model
 	//   - Coverage specifically for the read case
 	property p_ksch_buffer_drained;
-	    @(posedge clk) disable iff (rst)
+	    @(posedge clk) sync_accept_on (rst)
 	    (rkey_vld_out && next_rkey)[*LATENCY];
 	endproperty
 	c_ksch_buffer_drained: cover property (p_ksch_buffer_drained);
@@ -120,7 +120,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB4 — rkey_out data matches scoreboard model
 	//   - Coverage specifically for the back-to-back read case
 	property p_ksch_buffer_back_to_back;
-	    @(posedge clk) disable iff (rst)
+	    @(posedge clk) sync_accept_on (rst)
 	    (rkey_vld_out && next_rkey)[*LATENCY]
 		##1
 	    (rkey_vld_out && next_rkey)[*LATENCY];
@@ -132,7 +132,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB5 — Read pointer returns with 0
 	//   - Verified by FPV_LB4. Covered by the following cover property.
 	property p_ksch_buffer_read_wrap;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(next_rkey && exp_rd_ptr == 0) |=> (exp_rd_ptr == KSCH_BUFFER_DEPTH - 1);
 	endproperty
 	c_p_ksch_buffer_read_wrap: cover property (p_ksch_buffer_read_wrap);
@@ -142,7 +142,7 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	// - FPV_LB6 — Write pointer returns with 0
 	//   - Verified by FPV_LB4. Covered by the following cover property.
 	property p_ksch_buffer_write_wrap;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(rkey_vld_in && exp_wr_ptr == KSCH_BUFFER_DEPTH - 1) |=> (exp_wr_ptr == 0);
 	endproperty
 	c_p_ksch_buffer_write_wrap: cover property (p_ksch_buffer_write_wrap);

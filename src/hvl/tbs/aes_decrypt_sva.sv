@@ -30,7 +30,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 
 	// FPV_LD2 - ct_rdy high when in S0 with rkey_vld
 	property p_decrypt_rdy;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(s0 && rkey_vld) |-> ct_rdy;
 	endproperty
 	a_p_decrypt_rdy: assert property (p_decrypt_rdy)
@@ -42,7 +42,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	// - FPV_AD3 — !(ct_vld && ct_rdy) on c0 (no handshake)
 	// - FPV_AD4 — reset low on c0 and c1
 	property p_decrypt_s0_stability;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(s0 && !ct_hs) |=> s0;
 	endproperty
 	a_p_decrypt_s0_stability: assert property (p_decrypt_s0_stability)
@@ -54,7 +54,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	// - FPV_AD6 — no ct handshake on c0
 	// - FPV_AD7 — reset low on c0 and c1
 	property p_decrypt_output_stability;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(pt_vld && !ct_hs) |=> (pt_vld && $stable(pt));
 	endproperty
 	a_p_decrypt_output_stability: assert property (p_decrypt_output_stability)
@@ -63,7 +63,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 
 	// Decrypt Transaction Coverage
 	property p_decrypt_transaction;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		ct_hs |-> ##LATENCY pt_vld;
 	endproperty
 	c_p_decrypt_transaction: cover property (p_decrypt_transaction);

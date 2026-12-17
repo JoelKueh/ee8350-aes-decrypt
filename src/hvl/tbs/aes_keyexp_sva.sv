@@ -34,22 +34,12 @@ module aes_keyexp_sva (
 	// - FPV_LK2 — kt_rdy is high whenever KeyExpand is in S0.
 	// - Note: DUT bug. The DUT must additionally gate kt_rdy on Decrypt idle
 	property p_keyexp_ready;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(s0 && decrypt_idle) -> kt_rdy;
 	endproperty
 	a_p_keyexp_ready: assert property (p_keyexp_ready)
 	else $error("kt_rdy was low when KeyExpander was in state 0");
 	c_p_keyexp_ready: cover property (p_keyexp_ready);
-
-	// Key Schedule Buffer Overwrite Protection
-	// - FPV_LK? - 
-	property p_keyexp_no_overwrite;
-		@(posedge clk) disable iff (rst)
-		!decrypt_idle -> !kt_hs;
-	endproperty
-	a_p_keyexp_no_overwrite: assert property (p_keyexp_no_overwrite)
-	else $error("Key Schedule Buffer was overwritten while decrypt was non-idle");
-	c_p_keyexp_no_overwrite: cover property (p_keyexp_no_overwrite);
 
 	// S0 Stability (No Handshake)
 	// - FPV_AK2 — ke_state == S0 on c0
@@ -58,7 +48,7 @@ module aes_keyexp_sva (
 	// - FPV_LK3 — ke_state == S0 on c1
 	//   - KeyExpand remains in S0 when idle and no handshake occurs.
 	property p_keyexp_s0_stability;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(s0 && !kt_hs) |=> s0;
 	endproperty
 	a_p_keyexp_s0_stability: assert property (p_keyexp_s0_stability)
@@ -70,7 +60,7 @@ module aes_keyexp_sva (
 	// - FPV_LK5 — Rcon == 8'h01 on c1
 	//   - Rcon stays 8'h01 in S0 when no handshake occurs.
 	property p_keyexp_rcon_stability;
-		@(posedge clk) disable iff (rst)
+		@(posedge clk) sync_accept_on (rst)
 		(s0 && !kt_hs && rcon == 8'h01) |=> (rcon == 8'h01);
 	endproperty
 	a_p_keyexp_rcon_stability: assert property (p_keyexp_rcon_stability)

@@ -1,7 +1,6 @@
 // rv_if.sv
 //
 // Interface for a generic ready/valid interface.
-//
 // Implements a pin-level X-Propagation check.
 //
 
@@ -31,22 +30,34 @@ interface rv_if#(
     // Clocking block definitions
     clocking mon_cb @(posedge clk);
         default input #1step;
-        input valid, data, ready;
+		input valid, data, ready, rst;
     endclocking
 
     clocking mstr_cb @(posedge clk);
-        default input #1step output #1step;
-        input ready;
+        default input #1step output #0;
+        input ready, rst;
         output valid, data;
     endclocking
 
     clocking slv_cb @(posedge clk);
-        default input #1step output #1step;
+        default input #1step output #0;
         input valid, data;
         output ready;
     endclocking
 
     // Reusable interface monitoring/driving tasks
+	task automatic wait_delay(int unsigned delay);
+		repeat (delay) @(mon_cb);
+	endtask
+
+	task automatic wait_for_reset(bit value);
+		forever begin
+			@(mon_cb)
+			if (mon_cb.rst === value)
+				break;
+		end
+	endtask
+
     task automatic wait_handshake();
         forever begin
             @(mon_cb);
@@ -57,7 +68,7 @@ interface rv_if#(
 
     task automatic get_data(inout logic [DATA_W-1:0] data_out);
         wait_handshake();
-        data_out = data;
+        data_out = mon_cb.data;
     endtask
 
     task automatic drive_data(input logic [DATA_W-1:0] data_in);
@@ -84,7 +95,7 @@ interface rv_if#(
 
     // Asynchronous ready/valid X-Propagation assertion.
     property p_rv_x_prop;
-        @(posedge clk) disable iff (rst)
+        @(posedge clk) sync_accept_on (rst)
         valid |-> !$isunknown(data);
     endproperty
     a_p_rv_x_prop: assert property (p_rv_x_prop)

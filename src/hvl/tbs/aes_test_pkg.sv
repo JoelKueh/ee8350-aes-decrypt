@@ -12,7 +12,7 @@ package aes_test_pkg;
 
 	`include "aes_base_test.svh"
 	`include "aes_smoke_test.svh"
-	`include "aes_directed_test.svh"
+	`include "aes_func_test.svh"
 
 endpackage
 

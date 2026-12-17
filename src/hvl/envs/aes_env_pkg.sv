@@ -45,6 +45,8 @@ package aes_env_pkg;
 
 	`include "aes_rv_seq.svh"
 	`include "aes_vsqr.svh"
+	`include "aes_burst_vseq.svh"
+	`include "aes_simul_vseq.svh"
 	`include "aes_vseq.svh"
 	`include "aes_rv_drv.svh"
 	`include "aes_rv_mon.svh"

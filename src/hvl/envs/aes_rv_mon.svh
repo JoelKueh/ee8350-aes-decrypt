@@ -13,6 +13,7 @@ class aes_rv_mon#(type REQ, type VIF) extends uvm_monitor;
 	extern function new(string name, uvm_component parent);
 	extern virtual function void build_phase(uvm_phase phase);
 	extern virtual task run_phase(uvm_phase phase);
+	extern virtual task run_monitor();
 endclass
 
 // Constructor: Instantiate a new driver
@@ -36,6 +37,18 @@ task aes_rv_mon::run_phase(uvm_phase phase);
 	REQ req;
 	req = REQ::type_id::create("req");
 
+	forever begin
+		rv_vif.wait_for_reset(0);
+
+		fork
+			run_monitor();
+			rv_vif.wait_for_reset(1);
+		join_any
+		disable fork;
+	end
+endtask
+
+task aes_rv_mon::run_monitor();
 	forever begin
 		rv_vif.get_data(req.data);
 		mon_ap.write(req);
