@@ -9,12 +9,11 @@
 module aes_adapter#(
     parameter int KEYLEN
 ) (
-    input wire clk,
-    input wire rst,
+    input logic clk,
+    input logic rst,
     rv_if.slv m_kt,
     rv_if.slv m_ct,
-    rv_if.mstr m_pt,
-    ksch_buffer_if.dut m_ksch_buffer
+    rv_if.mstr m_pt
 );
 
 	import uvm_pkg::*;
@@ -52,13 +51,94 @@ module aes_adapter#(
 
     // Parameterizable DUT instantiation
     generate
-        if (KEYLEN == 128) begin : decrypt128
+        if (KEYLEN == 128) begin : dut_128
             aes_decrypt128 dut (.*);
-        end else if (KEYLEN == 192) begin : decrypt192
+
+			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
+			bind dut aes_keyexp_sva keyexp_sva (
+				.clk          (KeyExpand128_u.clk),
+				.rst          (KeyExpand128_u.rst),
+				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
+				.keyexp_state (KeyExpand128_u.keyexp_state),
+				.rcon         (KeyExpand128_u.Rcon),
+				.rkey_vld     (KeyExpand128_u.rkey_vld),
+				.kt_vld       (KeyExpand128_u.kt_vld),
+				.kt_rdy       (KeyExpand128_u.kt_rdy)
+			);
+
+			bind InvSbox aes_sbox_cov invsbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (!(aes_tb.dut_adapter.dut_128.dut.decrypt_u.decrypt_state == 15'b1)),
+				.b   (d)
+			);
+			bind Sbox aes_sbox_cov sbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (aes_tb.dut_adapter.dut_128.dut.KeyExpand128_u.rkey_vld),
+				.b   (d)
+			);
+			bind dut aes_cov cov (.*);
+        end else if (KEYLEN == 192) begin : dut_192
             aes_decrypt192 dut (.*);
-        end else if (KEYLEN == 256) begin : decrypt256
+
+			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
+			bind dut aes_keyexp_sva keyexp_sva (
+				.clk          (KeyExpand192_u.clk),
+				.rst          (KeyExpand192_u.rst),
+				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
+				.keyexp_state (KeyExpand192_u.keyexp_state),
+				.rcon         (KeyExpand192_u.Rcon),
+				.rkey_vld     (KeyExpand192_u.rkey_vld),
+				.kt_vld       (KeyExpand192_u.kt_vld),
+				.kt_rdy       (KeyExpand192_u.kt_rdy)
+			);
+
+			bind InvSbox aes_sbox_cov invsbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (!(aes_tb.dut_adapter.dut_192.dut.decrypt_u.decrypt_state == 15'b1)),
+				.b   (d)
+			);
+			bind Sbox aes_sbox_cov sbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (aes_tb.dut_adapter.dut_192.dut.KeyExpand192_u.rkey_vld),
+				.b   (d)
+			);
+			bind dut aes_cov cov (.*);
+        end else if (KEYLEN == 256) begin : dut_256
             aes_decrypt256 dut (.*);
-        end else begin : decryptInvalid
+
+			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
+			bind dut aes_keyexp_sva keyexp_sva (
+				.clk          (KeyExpand256_u.clk),
+				.rst          (KeyExpand256_u.rst),
+				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
+				.keyexp_state (KeyExpand256_u.keyexp_state),
+				.rcon         (KeyExpand256_u.Rcon),
+				.rkey_vld     (KeyExpand256_u.rkey_vld),
+				.kt_vld       (KeyExpand256_u.kt_vld),
+				.kt_rdy       (KeyExpand256_u.kt_rdy)
+			);
+
+			bind InvSbox aes_sbox_cov invsbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (!(aes_tb.dut_adapter.dut_256.dut.decrypt_u.decrypt_state == 15'b1)),
+				.b   (d)
+			);
+			bind Sbox aes_sbox_cov sbox_cov (
+				.clk (aes_tb.dut_adapter.clk),
+				.rst (aes_tb.dut_adapter.rst),
+				.en  (aes_tb.dut_adapter.dut_256.dut.KeyExpand256_u.rkey_vld),
+				.b   (d)
+			);
+			bind dut aes_cov cov (.*);
+        end else begin : dut_invalid
             initial begin
                 `uvm_fatal("CONFIGURATION", $sformatf("Invalid keylength: KEYLEN=%d", KEYLEN))
             end

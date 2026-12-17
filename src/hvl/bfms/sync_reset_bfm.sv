@@ -4,9 +4,11 @@
 // Starts in high-impedance state.
 //
 
-interface sync_reset_bfm (
-	inout wire clk,
-	inout wire rst
+interface sync_reset_bfm #(
+	parameter logic INIT_VAL = 1'b1
+) (
+	input  logic clk,
+	output logic rst = INIT_VAL
 );
 
 	clocking drv_cb @(posedge clk);

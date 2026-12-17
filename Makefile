@@ -62,16 +62,18 @@ HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/KeyExpand256.sv \
             $(HDL_DIR)/decrypt.sv \
             $(HDL_DIR)/aes_decrypt$(AES_MODE).sv
-HVL_SRCS := $(HVL_DIR)/bfms/ksch_buffer_if.sv \
-			$(HVL_DIR)/bfms/sync_reset_bfm.sv \
+HVL_SRCS := $(HVL_DIR)/bfms/sync_reset_bfm.sv \
 			$(HVL_DIR)/bfms/rv_if.sv \
 			$(DPI_DIR)/Decrypt128/Decrypt128_dpi_pkg.sv \
             $(DPI_DIR)/Decrypt192/Decrypt192_dpi_pkg.sv \
             $(DPI_DIR)/Decrypt256/Decrypt256_dpi_pkg.sv \
 			$(HVL_DIR)/envs/aes_env_pkg.sv \
-			$(HVL_DIR)/tbs/aes_adapter.sv \
+			$(HVL_DIR)/tbs/aes_decrypt_sva.sv \
+			$(HVL_DIR)/tbs/aes_keyexp_sva.sv \
+			$(HVL_DIR)/tbs/aes_ksch_buffer_sva.sv \
+			$(HVL_DIR)/tbs/aes_sbox_cov.sv \
 			$(HVL_DIR)/tbs/aes_cov.sv \
-			$(HVL_DIR)/tbs/aes_sva.sv \
+			$(HVL_DIR)/tbs/aes_adapter.sv \
 			$(HVL_DIR)/tbs/aes_test_pkg.sv \
 			$(HVL_DIR)/tbs/aes_tb.sv
 

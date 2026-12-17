@@ -74,6 +74,18 @@ module aes_ksch_buffer_sva import aes_env_pkg::*; (
 	else $error("Key Schedule Buffer valid out dropped without valid in");
 	c_p_ksch_buffer_valid_stable: cover property (p_ksch_buffer_valid_stable);
 
+	// Key Schedule Buffer Overwrite Protection
+	// - FPV_LB? - A write is only legal if Decrypt will be finished with the buffer next cycle
+	//   - This covers simultaneous handshake on ct and kt.
+	//   - This also covers any handshake on kt what would overwrite a key that ct needs.
+	property p_ksch_buffer_no_overwrite;
+		@(posedge clk) disable iff (rst)
+		rkey_vld_in |=> (exp_rd_ptr == KSCH_BUFFER_DEPTH - 1);
+	endproperty
+	a_p_keyexp_no_overwrite: assert property (p_keyexp_no_overwrite)
+	else $error("Key Schedule Buffer was overwritten while decrypt was non-idle");
+	c_p_keyexp_no_overwrite: cover property (p_keyexp_no_overwrite);
+
 	// Reverse-Order Data Correctness - Symbolic Scoreboard
 	// - Aux. state: write pointer exp_wr_ptr, read pointer exp_rd_ptr, data array exp_data.
 	// - FPV_AB7 — rkey_vld_out high

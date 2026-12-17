@@ -8,7 +8,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	input wire         clk,
 	input wire         rst,
 
-	input wire [0:14]  decrypt_state,
+	input wire [14:0]  decrypt_state,
 	input wire         rkey_vld,
 	input wire         ct_vld,
 	input wire         ct_rdy,
@@ -16,7 +16,7 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	input wire [0:127] pt
 );
 
-	wire s0    = decrypt_state[0];
+	wire s0    = decrypt_state == 15'b1;
 	wire ct_hs = ct_vld && ct_rdy;
 
 	// FPV_LD1 - Reset to S0 and Output Clear
@@ -69,4 +69,6 @@ module aes_decrypt_sva import aes_env_pkg::*; (
 	c_p_decrypt_transaction: cover property (p_decrypt_transaction);
 
 	// NOTE: I need a return to initial state check in DPV to fully verify.
+	// This check needs to verify that Decrypt state returns to S0.
+
 endmodule

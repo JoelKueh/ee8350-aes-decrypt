@@ -41,6 +41,16 @@ module aes_keyexp_sva (
 	else $error("kt_rdy was low when KeyExpander was in state 0");
 	c_p_keyexp_ready: cover property (p_keyexp_ready);
 
+	// Key Schedule Buffer Overwrite Protection
+	// - FPV_LK? - 
+	property p_keyexp_no_overwrite;
+		@(posedge clk) disable iff (rst)
+		!decrypt_idle -> !kt_hs;
+	endproperty
+	a_p_keyexp_no_overwrite: assert property (p_keyexp_no_overwrite)
+	else $error("Key Schedule Buffer was overwritten while decrypt was non-idle");
+	c_p_keyexp_no_overwrite: cover property (p_keyexp_no_overwrite);
+
 	// S0 Stability (No Handshake)
 	// - FPV_AK2 — ke_state == S0 on c0
 	// - FPV_AK3 — no handshake on kt

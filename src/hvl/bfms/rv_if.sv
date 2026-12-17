@@ -8,8 +8,8 @@
 interface rv_if#(
     parameter int DATA_W
 ) (
-    inout wire clk,
-    inout wire rst
+    input wire clk,
+    input wire rst
 );
 
     // Signal declarations

@@ -27,8 +27,8 @@ package aes_env_pkg;
 
 	parameter int LATENCY =
 		(KEYLEN == 128) ? 11 :
-		(KEYLEN == 128) ? 13 :
-		(KEYLEN == 128) ? 15 : 0;
+		(KEYLEN == 192) ? 13 :
+		(KEYLEN == 256) ? 15 : 0;
 	// verilog_format: on
 
     typedef logic [0:     127] ct_t;
