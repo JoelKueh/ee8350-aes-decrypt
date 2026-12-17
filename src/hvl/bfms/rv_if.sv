@@ -34,13 +34,13 @@ interface rv_if#(
     endclocking
 
     clocking mstr_cb @(posedge clk);
-        default input #1step output #0;
+        default input #1step output #1;
         input ready, rst;
         output valid, data;
     endclocking
 
     clocking slv_cb @(posedge clk);
-        default input #1step output #0;
+        default input #1step output #1;
         input valid, data;
         output ready;
     endclocking
@@ -61,7 +61,7 @@ interface rv_if#(
     task automatic wait_handshake();
         forever begin
             @(mon_cb);
-            if (mon_cb.ready === 1 && mon_cb.valid === 1)
+            if (mon_cb.ready === 1'b1 && mon_cb.valid === 1'b1)
                 break;
         end
     endtask
@@ -93,13 +93,29 @@ interface rv_if#(
 		slv_cb.ready <= '0;
 	endtask
 
-    // Asynchronous ready/valid X-Propagation assertion.
-    property p_rv_x_prop;
+    // Ready/Valid X-Propagation assertion.
+    property p_rv_data_x_prop;
         @(posedge clk) sync_accept_on (rst)
         valid |-> !$isunknown(data);
     endproperty
-    a_p_rv_x_prop: assert property (p_rv_x_prop)
+    a_p_rv_data_x_prop: assert property (p_rv_data_x_prop)
     else $error("Invalid data on ready/valid interface");
-    c_p_rv_x_prop: cover property (p_rv_x_prop);
+    c_p_rv_data_x_prop: cover property (p_rv_data_x_prop);
+
+    property p_rv_valid_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        !$isunknown(valid);
+    endproperty
+    a_p_rv_valid_x_prop: assert property (p_rv_valid_x_prop)
+    else $error("Invalid valid on ready/valid interface");
+    c_p_rv_valid_x_prop: cover property (p_rv_valid_x_prop);
+
+    property p_rv_ready_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        !$isunknown(ready);
+    endproperty
+    a_p_rv_ready_x_prop: assert property (p_rv_ready_x_prop)
+    else $error("Invalid ready on ready/valid interface");
+    c_p_rv_ready_x_prop: cover property (p_rv_ready_x_prop);
 
 endinterface

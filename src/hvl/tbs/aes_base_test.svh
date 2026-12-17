@@ -23,6 +23,10 @@ function void aes_base_test::build_phase(uvm_phase phase);
 
 	env = aes_env::type_id::create("env", this);
 
+	uvm_config_db#(bit)::set(this, "env.ct_agent*", "is_mstr", 1'b1);
+	uvm_config_db#(bit)::set(this, "env.kt_agent*", "is_mstr", 1'b1);
+	uvm_config_db#(bit)::set(this, "env.pt_agent*", "is_mstr", 1'b0);
+
 	if (!uvm_config_db#(virtual sync_reset_bfm)::get(this, "", "rst_bfm", rst_bfm)) begin
 		`uvm_fatal("AES_ENV", "uvm_config_db::get failed for rst_bfm")
 	end
@@ -44,7 +48,6 @@ task aes_base_test::reset_phase(uvm_phase phase);
 
 	#10ns
 	rst_bfm.drive(0);
-	env.pt_agent.drv.rv_vif.drive_ready(1);
 
 	phase.drop_objection(this);
 endtask

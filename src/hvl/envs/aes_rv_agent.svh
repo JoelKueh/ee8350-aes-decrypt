@@ -22,12 +22,18 @@ endfunction
 
 // build_phase: Instantiate the components of the agent
 function void aes_rv_agent::build_phase(uvm_phase phase);
-	drv = aes_rv_drv#(REQ, VIF)::type_id::create("drv", this);
+	super.build_phase(phase);
 	mon = aes_rv_mon#(REQ, VIF)::type_id::create("mon", this);
-	sqr = uvm_sequencer#(REQ)::type_id::create("sqr", this);
+	if (get_is_active() == UVM_ACTIVE) begin
+		drv = aes_rv_drv#(REQ, VIF)::type_id::create("drv", this);
+		sqr = uvm_sequencer#(REQ)::type_id::create("sqr", this);
+	end
 endfunction
 
 // connect_phase: Connect the driver to the sequencer
 function void aes_rv_agent::connect_phase(uvm_phase phase);
-	drv.seq_item_port.connect(sqr.seq_item_export);
+	super.connect_phase(phase);
+	if (get_is_active() == UVM_ACTIVE) begin
+		drv.seq_item_port.connect(sqr.seq_item_export);
+	end
 endfunction

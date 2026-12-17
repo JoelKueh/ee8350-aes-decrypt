@@ -6,7 +6,7 @@
 class aes_reset_test extends aes_base_test;
 	`uvm_component_utils(aes_reset_test)
 
-	int reset_count = 2;
+	int reset_count = 100;
 	int ct_count = 3; // NOTE: burst must never finish before reset
 
 	extern function new(string name = "aes_reset_test", uvm_component parent = null);
@@ -42,7 +42,7 @@ task aes_reset_test::run_reset_iteration();
 	aes_burst_vseq vseq;
 
 	// Send a sequence of transactions that is cancelled by warm reset.
-	`uvm_info("AES_RESET_TEST", "starting mid-reset sequence", UVM_NONE)
+	`uvm_info("AES_RESET_TEST", "starting mid-reset sequence", UVM_HIGH)
 	fork
 		begin
 			vseq = aes_burst_vseq#()::type_id::create("vseq");
@@ -55,7 +55,6 @@ task aes_reset_test::run_reset_iteration();
 			rst_bfm.do_reset();
 		end
 	join_any
-	`uvm_info("RST_DBG", "2: exited mid-reset fork, killing vseq", UVM_NONE)
 
 	// Kill the virtual sequencer and clear the scoreboard on reset.
 	if (vseq != null) vseq.kill();
@@ -63,12 +62,9 @@ task aes_reset_test::run_reset_iteration();
 	env.sb.clear();
 
 	// Send a sequence of transactions to verify DUT state post-reset.
-	`uvm_info("AES_RESET_TEST", "starting post-reset sequence", UVM_NONE)
+	`uvm_info("AES_RESET_TEST", "starting post-reset sequence", UVM_HIGH)
 	vseq = aes_burst_vseq#()::type_id::create("vseq");
 	vseq.ct_count = ct_count;
 	vseq.start(env.vsqr);
-
-	`uvm_info("RST_DBG", "4: waiting for sb done", UVM_NONE)
 	env.sb.wait_for_done();
-	`uvm_info("RST_DBG", "5: iteration complete", UVM_NONE)
 endtask

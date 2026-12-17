@@ -9,10 +9,11 @@ SHELL       := /bin/zsh
 TOP_MODULE ?= aes_tb
 UVM_TEST   ?= aes_smoke_test
 BUILD_DIR  ?= build
-VCS_DIR    := $(BUILD_DIR)/vcs/$(TOP_MODULE)_$(AES_MODE)
-VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)_$(AES_MODE)
 AES_MODE   ?= 128
 export AES_MODE
+
+VCS_DIR    := $(BUILD_DIR)/vcs/$(TOP_MODULE)_$(AES_MODE)
+VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)_$(AES_MODE)
 
 # Tooling Configuration
 VCS        ?= vcs
