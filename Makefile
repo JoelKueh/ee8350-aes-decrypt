@@ -19,7 +19,6 @@ VL_DIR     := $(BUILD_DIR)/vl/$(TOP_MODULE)_$(AES_MODE)
 VCS        ?= vcs
 VERILATOR  ?= verilator
 VCF        ?= vcf
-VCF_TCL    ?= $(realpath scripts/run_hector.tcl)
 URG        ?= urg
 
 # Regression & Coverage Configuration
@@ -50,7 +49,7 @@ DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
 
 # Source Filelist Configuration
 SPC_SRCS := $(wildcard $(SPC_DIR)/*.cpp)
-DPV_SRCS := $(DPV_DIR)/aes_hector_top.cpp
+DPV_SRCS := $(DPV_DIR)/aes_decrypt_hector_top.cpp
 FPV_SRCS :=
 HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/gfmul.sv \
@@ -191,11 +190,19 @@ sim-vl: build-vl
 
 # ----- VCF / HECTOR ----------------------------------------------------------
 
-dpv:
+dpv-decrypt:
 	@mkdir -p $(BUILD_DIR)/vcf
 	@cd "$(BUILD_DIR)/vcf" && \
 	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
-	$(VCF) -fmode DPV -batch -output_log_file vcf.log -f $(realpath $(VCF_TCL))
+	$(VCF) -fmode DPV -batch -output_log_file vcf.log \
+		-f $(realpath ./src/dpv/run_hector_decrypt.tcl)
+
+dpv-keyexp:
+	@mkdir -p $(BUILD_DIR)/vcf
+	@cd "$(BUILD_DIR)/vcf" && \
+	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
+	$(VCF) -fmode DPV -batch -output_log_file vcf.log \
+		-f $(realpath ./src/dpv/run_hector_keyexp.tcl)
 
 # ----- Codegen ---------------------------------------------------------------
 

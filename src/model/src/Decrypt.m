@@ -26,7 +26,7 @@ function P = Decrypt(C, RoundKeys, NumRounds) %#codegen
 
         % Force MATLAB to insert a HECTOR cutpoint if we are transpiling for HECTOR
         if hectorFormal && (coder.target('C') || coder.target('C++'))
-            coder.ceval('cut_state', int32(idx - 1), coder.ref(S));
+            coder.ceval('cut_decrypt_state', int32(idx - 1), coder.ref(S));
         end
 
         idx = idx + 1;

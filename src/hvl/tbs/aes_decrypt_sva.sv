@@ -66,6 +66,9 @@ module aes_decrypt_sva (
 	else `uvm_error("AES_DECRYPT_SVA", "pt_vld dropped or pt changed while idle");
 	c_p_decrypt_output_stability: cover property (p_decrypt_output_stability);
 
+    // Need another FPV here. It is the mirror of the KeyExpand valid check
+    // You need to ensure that decrypt uses next_rkey properly (should be high entire decrypt)
+
 	// Decrypt Transaction Coverage
 	property p_decrypt_transaction;
 		@(posedge clk) sync_accept_on (rst)
