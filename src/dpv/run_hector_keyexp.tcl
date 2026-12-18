@@ -101,7 +101,7 @@ compose
 solveNB p1
 proofwait
 
-redirect -tee -file "proof_keyexp${AES_MODE}.txt" { listproof }
+redirect -tee -file "${OUT_DIR}/proof_keyexp${AES_MODE}.txt" { listproof }
 foreach l [concat ret_idle ret_rcon rkey_eq_0] {
-	simcex $l -vcd "cex_keyexp${AES_MODE}_${l}.vcd"
+	simcex $l -vcd "${OUT_DIR}/cex_keyexp${AES_MODE}_${l}.vcd"
 }

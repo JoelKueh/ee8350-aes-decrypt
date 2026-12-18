@@ -53,16 +53,21 @@ module aes_adapter import aes_env_pkg::*; (
             aes_decrypt128 dut (.*);
 
 			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
-			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
-			bind dut aes_keyexp_sva keyexp_sva (
-				.clk          (KeyExpand128_u.clk),
-				.rst          (KeyExpand128_u.rst),
-				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
-				.keyexp_state (KeyExpand128_u.keyexp_state),
-				.rcon         (KeyExpand128_u.Rcon),
-				.rkey_vld     (KeyExpand128_u.rkey_vld),
-				.kt_vld       (KeyExpand128_u.kt_vld),
-				.kt_rdy       (KeyExpand128_u.kt_rdy)
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (
+                .kt_vld        (aes_tb.dut_adapter.dut_128.dut.KeyExpand128_u.kt_vld),
+                .kt_rdy        (aes_tb.dut_adapter.dut_128.dut.KeyExpand128_u.kt_rdy),
+                .*
+            );
+            bind dut.KeyExpand128_u aes_keyexp_sva keyexp_sva (
+                .rcon (Rcon),
+                .*
+            );
+			bind dut aes_sva top_sva (
+                .decrypt_state (decrypt_u.decrypt_state),
+                .decrypt_last  (decrypt_u.last_round),
+	            .keyexp_state  (KeyExpand128_u.keyexp_state),
+                .rkey_vld      (decrypt_u.rkey_vld),
+                .*
 			);
 
 			bind InvSbox aes_sbox_cov invsbox_cov (
@@ -82,16 +87,21 @@ module aes_adapter import aes_env_pkg::*; (
             aes_decrypt192 dut (.*);
 
 			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
-			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
-			bind dut aes_keyexp_sva keyexp_sva (
-				.clk          (KeyExpand192_u.clk),
-				.rst          (KeyExpand192_u.rst),
-				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
-				.keyexp_state (KeyExpand192_u.keyexp_state),
-				.rcon         (KeyExpand192_u.Rcon),
-				.rkey_vld     (KeyExpand192_u.rkey_vld),
-				.kt_vld       (KeyExpand192_u.kt_vld),
-				.kt_rdy       (KeyExpand192_u.kt_rdy)
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (
+                .kt_vld        (aes_tb.dut_adapter.dut_192.dut.KeyExpand192_u.kt_vld),
+                .kt_rdy        (aes_tb.dut_adapter.dut_192.dut.KeyExpand192_u.kt_rdy),
+                .*
+            );
+            bind dut.KeyExpand192_u aes_keyexp_sva keyexp_sva (
+                .rcon (Rcon),
+                .*
+            );
+			bind dut aes_sva top_sva (
+                .decrypt_state (decrypt_u.decrypt_state),
+                .decrypt_last  (decrypt_u.last_round),
+	            .keyexp_state  (KeyExpand192_u.keyexp_state),
+                .rkey_vld      (decrypt_u.rkey_vld),
+                .*
 			);
 
 			bind InvSbox aes_sbox_cov invsbox_cov (
@@ -111,16 +121,21 @@ module aes_adapter import aes_env_pkg::*; (
             aes_decrypt256 dut (.*);
 
 			bind dut.decrypt_u aes_decrypt_sva decrypt_sva (.*);
-			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (.*);
-			bind dut aes_keyexp_sva keyexp_sva (
-				.clk          (KeyExpand256_u.clk),
-				.rst          (KeyExpand256_u.rst),
-				.decrypt_idle (decrypt_u.decrypt_state[0] == 1),
-				.keyexp_state (KeyExpand256_u.keyexp_state),
-				.rcon         (KeyExpand256_u.Rcon),
-				.rkey_vld     (KeyExpand256_u.rkey_vld),
-				.kt_vld       (KeyExpand256_u.kt_vld),
-				.kt_rdy       (KeyExpand256_u.kt_rdy)
+			bind dut.KschBuffer_u aes_ksch_buffer_sva ksch_buffer_sva (
+                .kt_vld        (aes_tb.dut_adapter.dut_256.dut.KeyExpand256_u.kt_vld),
+                .kt_rdy        (aes_tb.dut_adapter.dut_256.dut.KeyExpand256_u.kt_rdy),
+                .*
+            );
+            bind dut.KeyExpand256_u aes_keyexp_sva keyexp_sva (
+                .rcon (Rcon),
+                .*
+            );
+			bind dut aes_sva top_sva (
+                .decrypt_state (decrypt_u.decrypt_state),
+                .decrypt_last  (decrypt_u.last_round),
+	            .keyexp_state  (KeyExpand256_u.keyexp_state),
+                .rkey_vld      (decrypt_u.rkey_vld),
+                .*
 			);
 
 			bind InvSbox aes_sbox_cov invsbox_cov (

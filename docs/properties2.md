@@ -36,8 +36,6 @@ DPV_LD1 - `pt_vld` is high LATENCY cycles after `ct` handshake
 
 DPV_LD2 - `pt` output matches the specification
 
-DPV_LD3 - `decrypt_state` is non-S0 during decryption and returns to S0 on completion
-
 ## Key Expand
 
 ### Goal
@@ -87,7 +85,7 @@ FPV_PT4 - `pt_vld` rises iff decryption is complete
 
 FPV_PT5 - `pt_vld` falls iff handshake is observed on `ct`
 
-FPV_PT6 - `pt` is stable when `pt_vld` is high
+FPV_PT6 - `pt` is stable when `pt_vld` is high and there is no handshake on `ct`
 
 ### Guarantees
 
@@ -112,20 +110,20 @@ FPV_PD2 - `decrypt_state` is S0 when coming out of reset
 
 FPV_PD3 - `decrypt_state` stays S0 until a handshake arrives on CT
 
-FPV_PD4 - `next_rkey` is asserted on all 11 cycles of the decryption
+FPV_PD4 - `decrypt_state` is non-S0 during decryption and returns to S0 on completion
 
-FPV_PD5 - `next_rkey` is low when `decrypt_state` is zero and there is no handshake on CT
+FPV_PD5 - `next_rkey` is low iff `decrypt_state` is zero and there is no handshake on CT
 
 ### Guarantees
 
 FPV_GD1 - `decrypt_state` is S0 iff decrypt is idle
 - FPV_PD2 - Verifies that `decrypt_state` is S0 out of reset
 - FPV_PD3 - Verifies that `decrypt_state` does not leave S0 until a ciphertext handshake
-- DPV_LD3 - Verifies that `decrypt_state` only returns to S0 when idle
+- FPV_PD4 - Verifies that `decrypt_state` only returns to S0 when idle
 
 FPV_GD2 - `next_rkey` is asserted for all 11 decryption cycles and low while idle
-- FPV_PD4 - Verifies that `next_rkey` is high when it should be
-- FPV_PD5 - Verifies that `next_rkey` is low when it should be
+- FPV_GD1 - Verifies that `next_rkey` is high when it should be
+- FPV_PD5 - Verifies that `next_rkey` is high when it should be
 
 ## Key Schedule Buffer
 
@@ -137,11 +135,9 @@ FPV_PB2 - `rkey_vld_out` rises iff the buffer is filled and no handshake occurs 
 
 FPV_PB3 - `rkey_vld_out` falls iff a handshake occurs on kt
 
-FPV_PB4 - `rkey_vld_out` cannot be dropped after decrypt has started
+FPV_PB4 - The key schedule buffer obeys LIFO ordering
 
-FPV_PB5 - The key schedule buffer obeys LIFO ordering
-
-FPV_PB6 - The key schedule cannot be overwritten mid-decryption
+FPV_PB5 - The key schedule cannot be overwritten mid-decryption
 
 ### Guarantees
 
@@ -151,7 +147,7 @@ FPV_GB1 - `rkey_vld_out` is high iff the buffer holds a complete, valid schedule
 - FPV_PB3 - Verifies that `rkey_vld_out` only falls when it should.
 
 FPV_GB2 - KschBuffer delivers the complete, correct schedule in LIFO order
-- FPV_PB4 - Verifies that `rkey_vld_out` cannot be dropped when decrypt has started
+- FPV_GB1 - Verifies that `rkey_vld_out` cannot be dropped when decrypt has started
 - FPV_PB5 - Verifies that the buffer obeys LIFO ordering
 - FPV_PB6 - Verifies that the schedule cannot change mid-decryption
 - FPV_GD2 - Verifies that Decrypt requests the round key schedule properly
@@ -167,7 +163,7 @@ FPV_PK2 - `keyexp_state` stays S0 until a handshake arrives on KT
 
 FPV_PK3 - `Rcon` is `8'h01` when `keyexp_state` is S0
 
-FPV_PK4 - `rkey_vld` is low when `keyexp_state` is S0 and there is no handshake on KT
+FPV_PK4 - `rkey_vld` is high iff there is a handshake on KT or `keyexp_state` is not S0
 
 ### Guarantees
 

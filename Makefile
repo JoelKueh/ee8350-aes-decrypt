@@ -78,6 +78,7 @@ HVL_SRCS := $(HVL_DIR)/bfms/sync_reset_bfm.sv \
 			$(HVL_DIR)/tbs/aes_decrypt_sva.sv \
 			$(HVL_DIR)/tbs/aes_keyexp_sva.sv \
 			$(HVL_DIR)/tbs/aes_ksch_buffer_sva.sv \
+			$(HVL_DIR)/tbs/aes_sva.sv \
 			$(HVL_DIR)/tbs/aes_sbox_cov.sv \
 			$(HVL_DIR)/tbs/aes_cov.sv \
 			$(HVL_DIR)/tbs/aes_adapter.sv \

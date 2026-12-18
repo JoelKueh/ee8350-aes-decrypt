@@ -7,76 +7,92 @@
 `include "uvm_macros.svh"
 
 module aes_decrypt_sva (
-	input wire         clk,
-	input wire         rst,
+    input wire         clk,
+    input wire         rst,
 
-	input wire [14:0]  decrypt_state,
-	input wire         rkey_vld,
-	input wire         ct_vld,
-	input wire         ct_rdy,
-	input wire         pt_vld,
-	input wire [0:127] pt
+    input wire         last_round,
+    input wire [1:0]   klen_sel,
+    input wire [14:0]  decrypt_state,
+    input wire         next_rkey,
+    input wire         ct_vld,
+    input wire         ct_rdy
 );
 
-	import uvm_pkg::*;
-	import aes_env_pkg::*;
+    import uvm_pkg::*;
+    import aes_env_pkg::*;
 
-	wire s0    = decrypt_state == 15'b1;
-	wire ct_hs = ct_vld && ct_rdy;
+    wire s0    = decrypt_state == 15'b1;
+    wire ct_hs = ct_vld && ct_rdy;
 
-	// FPV_LD1 - Reset to S0 and Output Clear
-	// - FPV_AD1 — reset high on c0, low on c1
-	property p_decrypt_reset;
-		@(posedge clk) rst |=> (s0 && !pt_vld);
-	endproperty
-	a_p_decrypt_reset: assert property (p_decrypt_reset)
-	else `uvm_error("AES_DECRYPT_SVA", "Reset failed for Decrypt module");
-	c_p_decrypt_reset: cover property (p_decrypt_reset);
+    // FPV_PD1 - `klen_sel` is consistent with `AES_MODE`
+    property p_decrypt_klen_sel;
+        @(posedge clk) sync_accept_on (rst)
+        if (KEYLEN == 128)
+            (klen_sel == 2'b00)
+        else if (KEYLEN == 192)
+            (klen_sel == 2'b01)
+        else if (KEYLEN == 256)
+            (klen_sel == 2'b10)
+        else
+            1'b0;
+    endproperty
+    a_p_decrypt_klen_sel: assert property (p_decrypt_klen_sel)
+    else `uvm_error("AES_DECRYPT_SVA", "klen_sel did not match AES_MODE")
+    c_p_decrypt_klen_sel: cover property (p_decrypt_klen_sel);
 
-	// FPV_LD2 - ct_rdy high when in S0 with rkey_vld
-	property p_decrypt_rdy;
-		@(posedge clk) sync_accept_on (rst)
-		(s0 && rkey_vld) |-> ct_rdy;
-	endproperty
-	a_p_decrypt_rdy: assert property (p_decrypt_rdy)
-	else `uvm_error("AES_DECRYPT_SVA", "ct_rdy was low when decrypt state was S0 with rkey_vld");
-	c_p_decrypt_rdy: cover property (p_decrypt_rdy);
+    // FPV_PD2 - `decrypt_state` is S0 when coming out of reset
+    property p_decrypt_reset_s0;
+        @(posedge clk) rst |=> s0;
+    endproperty
+    a_p_decrypt_reset_s0: assert property (p_decrypt_reset_s0)
+    else `uvm_error("AES_DECRYPT_SVA", "Reset to S0 failed for Decrypt module")
+    c_p_decrypt_reset_s0: cover property (p_decrypt_reset_s0);
 
-	// FPV_LD3 - S0 Stability (No Handshake)
-	// - FPV_AD2 — decrypt_state == S0 on c0
-	// - FPV_AD3 — !(ct_vld && ct_rdy) on c0 (no handshake)
-	// - FPV_AD4 — reset low on c0 and c1
-	property p_decrypt_s0_stability;
-		@(posedge clk) sync_accept_on (rst)
-		(s0 && !ct_hs) |=> s0;
-	endproperty
-	a_p_decrypt_s0_stability: assert property (p_decrypt_s0_stability)
-	else `uvm_error("AES_DECRYPT_SVA", "Decrypt moved out of S0 without a handshake on CT");
-	c_p_decrypt_s0_stability: cover property (p_decrypt_s0_stability);
+    // FPV_PD3 - `decrypt_state` stays S0 until a handshake arrives on CT
+    property p_decrypt_s0_idle;
+        @(posedge clk) sync_accept_on (rst)
+        (s0 && !ct_hs) |-> (!last_round ##1 s0);
+    endproperty
+    a_p_decrypt_s0_idle: assert property (p_decrypt_s0_idle)
+    else `uvm_error("AES_DECRYPT_SVA", "Decrypt moved out of S0 without a handshake on CT")
+    c_p_decrypt_s0_idle: cover property (p_decrypt_s0_idle);
 
-	// FPV_LD4 - Plaintext Output Stability (pt_vld and pt)
-	// - FPV_AD5 — pt_vld == 1 on c0
-	// - FPV_AD6 — no ct handshake on c0
-	// - FPV_AD7 — reset low on c0 and c1
-	property p_decrypt_output_stability;
-		@(posedge clk) sync_accept_on (rst)
-		(pt_vld && !ct_hs) |=> (pt_vld && $stable(pt));
-	endproperty
-	a_p_decrypt_output_stability: assert property (p_decrypt_output_stability)
-	else `uvm_error("AES_DECRYPT_SVA", "pt_vld dropped or pt changed while idle");
-	c_p_decrypt_output_stability: cover property (p_decrypt_output_stability);
+    // FPV_PD4 - `decrypt_state` is non-S0 during decryption and returns to S0 on completion
+    property p_decrypt_s0_active;
+        @(posedge clk) sync_accept_on (rst)
+        ct_hs |=> (!s0)[*(LATENCY-1)] ##1 s0;
+    endproperty
+    a_p_decrypt_s0_active: assert property (p_decrypt_s0_active)
+    else `uvm_error("AES_DECRYPT_SVA", "Decrypt state sequence failed after handshake on CT")
+    c_p_decrypt_s0_active: cover property (p_decrypt_s0_active);
 
-    // Need another FPV here. It is the mirror of the KeyExpand valid check
-    // You need to ensure that decrypt uses next_rkey properly (should be high entire decrypt)
+    // FPV_PD5 - `next_rkey` is low iff `decrypt_state` is zero and there is no handshake on CT
+    property p_decrypt_next_rkey_active;
+        @(posedge clk) sync_accept_on (rst)
+        (!s0 || ct_hs) == next_rkey;
+    endproperty
+    a_p_decrypt_next_rkey_active: assert property (p_decrypt_next_rkey_active)
+    else `uvm_error("AES_DECRYPT_SVA", "next_rkey was low when it should have been high")
+    c_p_decrypt_next_rkey_active: cover property (p_decrypt_next_rkey_active);
 
-	// Decrypt Transaction Coverage
-	property p_decrypt_transaction;
-		@(posedge clk) sync_accept_on (rst)
-		ct_hs |-> ##LATENCY pt_vld;
-	endproperty
-	c_p_decrypt_transaction: cover property (p_decrypt_transaction);
+    // SANITY - `decrypt_state` is one-hot encoded
+    // - Not quite a sanity check, the other assertions need to know the one-hot encoding is valid
+    // - This is an implementation detail of how we read state, not a fundamental property
+    property p_decrypt_state_one_hot;
+        @(posedge clk) sync_accept_on (rst)
+        $onehot(decrypt_state);
+    endproperty
+    a_p_decrypt_state_one_hot: assert property (p_decrypt_state_one_hot)
+    else `uvm_error("AES_DECRYPT_SVA", "decrypt_state failed one-hot encoding check")
+    c_p_decrypt_state_one_hot: cover property (p_decrypt_state_one_hot);
 
-	// NOTE: I need a return to initial state check in DPV to fully verify.
-	// This check needs to verify that Decrypt state returns to S0.
+    // SANITY - `last_round` is correct
+    property p_decrypt_last_round;
+        @(posedge clk) sync_accept_on (rst)
+        ct_hs |-> (!last_round)[*(LATENCY-1)] ##1 last_round ##1 !last_round;
+    endproperty
+    a_p_decrypt_last_round: assert property (p_decrypt_last_round)
+    else `uvm_error("AES_DECRYPT_SVA", "mismatch in last_round")
+    c_p_decrypt_last_round: cover property (p_decrypt_last_round);
 
 endmodule
