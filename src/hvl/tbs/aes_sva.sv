@@ -4,7 +4,7 @@
 // Property references are to docs/properties.md (FPV, Top section).
 //
 
-`include "uvm_macros.svh"
+`include "aes_sva_macros.svh"
 
 module aes_sva (
     input wire         clk,
@@ -21,8 +21,10 @@ module aes_sva (
     input wire [0:127] pt
 );
 
+`ifndef FORMAL
     import uvm_pkg::*;
-    import aes_env_pkg::*;
+`endif
+    import aes_pkg::*;
 
     wire decrypt_s0 = decrypt_state == 15'b1;
     wire keyexp_s0  = keyexp_state  == 4'b0;
@@ -44,7 +46,7 @@ module aes_sva (
         (decrypt_s0 && rkey_vld) == ct_rdy;
     endproperty
     a_p_aes_ct_rdy: assert property (p_aes_ct_rdy)
-    else `uvm_error("AES_SVA", "Illegal behavior for ct_rdy")
+    else `AES_SVA_ERR("AES_SVA", "Illegal behavior for ct_rdy")
 
     // FPV_PT2 - `kt_rdy` is high iff `keyexp_state` is S0 and `decrypt_state` idle or on its last round
     property p_aes_kt_rdy;
@@ -52,7 +54,7 @@ module aes_sva (
         (keyexp_s0 && (decrypt_s0 || decrypt_last)) == kt_rdy;
     endproperty
     a_p_aes_kt_rdy: assert property (p_aes_kt_rdy)
-    else `uvm_error("AES_SVA", "Illegal behavior for kt_rdy")
+    else `AES_SVA_ERR("AES_SVA", "Illegal behavior for kt_rdy")
 
     // FPV_PT3 - `pt_vld` is low after reset
     // FPV_PT4 - `pt_vld` rises iff decryption is complete
@@ -62,7 +64,7 @@ module aes_sva (
         pt_vld == exp_pt_vld;
     endproperty
     a_p_aes_pt_vld: assert property (p_aes_pt_vld)
-    else `uvm_error("AES_SVA", "pt_vld mismatch")
+    else `AES_SVA_ERR("AES_SVA", "pt_vld mismatch")
 
     // FPV_PT6 - `pt` is stable when `pt_vld` is high and there is no handshake on `ct`
     property p_aes_pt_stable;
@@ -70,7 +72,7 @@ module aes_sva (
         (pt_vld && !ct_hs) |=> $stable(pt);
     endproperty
     a_p_aes_pt_stable: assert property (p_aes_pt_stable)
-    else `uvm_error("AES_SVA", "pt_stable mismatch")
+    else `AES_SVA_ERR("AES_SVA", "pt_stable mismatch")
     c_p_aes_pt_stable: cover property (p_aes_pt_stable);
 
 endmodule

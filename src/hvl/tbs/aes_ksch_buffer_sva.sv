@@ -4,7 +4,7 @@
 // Property references are to docs/properties.md (FPV, Key Schedule Buffer section).
 //
 
-`include "uvm_macros.svh"
+`include "aes_sva_macros.svh"
 
 module aes_ksch_buffer_sva (
     input wire clk,
@@ -21,8 +21,10 @@ module aes_ksch_buffer_sva (
     input wire         kt_rdy
 ); 
 
-	import uvm_pkg::*;
-	import aes_env_pkg::*;
+`ifndef FORMAL
+    import uvm_pkg::*;
+`endif
+    import aes_pkg::*;
 
 	// Behavioral scoreboard to verify LIFO buffer behavior
     logic [0:127] exp_data[KSCH_BUFFER_DEPTH];
@@ -69,7 +71,7 @@ module aes_ksch_buffer_sva (
         rkey_vld_out == (exp_buf_full && !kt_hs);
     endproperty
 	a_p_ksch_buffer_vld: assert property (p_ksch_buffer_vld)
-	else `uvm_error("AES_KSCH_BUFFER_SVA", "rkey_vld_out did not match expected value");
+	else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "rkey_vld_out did not match expected value")
 
     // FPV_PB4 - The key schedule buffer obeys LIFO ordering
     property p_ksch_buffer_lifo;
@@ -77,7 +79,7 @@ module aes_ksch_buffer_sva (
         rkey_vld_out |-> rkey_out == exp_data[exp_rd_ptr];
     endproperty
     a_p_ksch_buffer_lifo: assert property (p_ksch_buffer_lifo)
-    else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer data mismatch");
+    else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Buffer data mismatch")
 
     // FPV_PB5 - The key schedule cannot be overwritten mid-decryption
 	property p_ksch_buffer_no_overwrite;
@@ -85,7 +87,7 @@ module aes_ksch_buffer_sva (
 		rkey_vld_in |=> (exp_rd_ptr == KSCH_BUFFER_DEPTH - 1);
 	endproperty
 	a_p_ksch_buffer_no_overwrite: assert property (p_ksch_buffer_no_overwrite)
-	else `uvm_error("AES_KSCH_BUFFER_SVA", "Buffer was overwritten while decrypt was non-idle");
+	else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Buffer was overwritten while decrypt was non-idle")
 	c_p_ksch_buffer_no_overwrite: cover property (p_ksch_buffer_no_overwrite);
 
 	// Complete Key Schedule Write Coverage

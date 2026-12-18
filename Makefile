@@ -51,7 +51,12 @@ DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
 SPC_SRCS := $(wildcard $(SPC_DIR)/*.cpp)
 DPV_SRCS := $(DPV_DIR)/aes_decrypt_hector_top.cpp \
 			$(DPV_DIR)/aes_keyexp_hector_top.cpp
-FPV_SRCS :=
+FPV_SRCS := $(HVL_DIR)/envs/aes_pkg.sv \
+            $(HVL_DIR)/tbs/aes_decrypt_sva.sv \
+            $(HVL_DIR)/tbs/aes_keyexp_sva.sv \
+            $(HVL_DIR)/tbs/aes_ksch_buffer_sva.sv \
+            $(HVL_DIR)/tbs/aes_sva.sv \
+            $(FPV_DIR)/aes_fpv_top.sv
 HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/gfmul.sv \
             $(HDL_DIR)/Sbox.sv \
@@ -74,6 +79,7 @@ HVL_SRCS := $(HVL_DIR)/bfms/sync_reset_bfm.sv \
 			$(DPI_DIR)/Decrypt128/Decrypt128_dpi_pkg.sv \
             $(DPI_DIR)/Decrypt192/Decrypt192_dpi_pkg.sv \
             $(DPI_DIR)/Decrypt256/Decrypt256_dpi_pkg.sv \
+			$(HVL_DIR)/envs/aes_pkg.sv \
 			$(HVL_DIR)/envs/aes_env_pkg.sv \
 			$(HVL_DIR)/tbs/aes_decrypt_sva.sv \
 			$(HVL_DIR)/tbs/aes_keyexp_sva.sv \
@@ -111,7 +117,7 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 					  --vpi --debugi-V3Param 9
 
 .DEFAULT_GOAL := sim-vl
-.PHONY: build-vcs sim-vcs merge-all regress-mode regress-all build-vl sim-vl dpv gen-formal gen-dpi clean
+.PHONY: build-vcs sim-vcs merge-all regress-mode regress-all build-vl sim-vl dpv-decrypt dpv-keyexp fpv fpv-gui fpv-all gen-formal gen-dpi clean
 
 # ----- VCS -------------------------------------------------------------------
 
@@ -190,7 +196,7 @@ build-vl: $(HVL_SRCS) $(HDL_SRCS)
 sim-vl: build-vl
 	@./$(VL_DIR)/obj_dir/V$(TOP_MODULE) +UVM_TESTNAME=$(UVM_TEST) | tee $(VL_DIR)/$(UVM_TEST).log
 
-# ----- VCF / HECTOR ----------------------------------------------------------
+# ----- VCF / DPV ----------------------------------------------------------
 
 dpv-decrypt:
 	@mkdir -p $(BUILD_DIR)/vcf
@@ -205,6 +211,39 @@ dpv-keyexp:
 	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
 	$(VCF) -fmode DPV -batch -output_log_file vcf.log \
 		-f $(realpath ./src/dpv/run_hector_keyexp.tcl)
+
+# ----- VCF / FPV -------------------------------------------------------------
+
+FPV_BUILD_DIR := $(BUILD_DIR)/vcf/fpv_$(AES_MODE)
+
+fpv:
+	@mkdir -p $(FPV_BUILD_DIR)
+	@cd "$(FPV_BUILD_DIR)" && \
+	FPV_SRCS="$(FPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" HVL_INC_DIRS="$(HVL_INC_DIRS)" \
+	$(VCF) -fmode FPV -batch -output_log_file vcf_fpv_$(AES_MODE).log \
+		-f $(realpath ./src/fpv/run_fpv.tcl)
+
+fpv-gui:
+	@mkdir -p $(FPV_BUILD_DIR)
+	@cd "$(FPV_BUILD_DIR)" && \
+	FPV_SRCS="$(FPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" HVL_INC_DIRS="$(HVL_INC_DIRS)" \
+	$(VCF) -fmode FPV -gui -output_log_file vcf_fpv_$(AES_MODE).log \
+		-f $(realpath ./src/fpv/run_fpv.tcl) &
+
+fpv-all:
+	@failed_modes=""; \
+	for mode in $(AES_MODES); do \
+		echo "=== [AES-$$mode] Running FPV ==="; \
+		$(MAKE) --no-print-directory fpv AES_MODE=$$mode || failed_modes="$$failed_modes $$mode"; \
+	done; \
+	if [ -n "$$failed_modes" ]; then \
+		printf '\033[1;31m============================================================\n'; \
+		echo "FPV-ALL FAILED FOR MODES:$$failed_modes"; \
+		echo "============================================================"; \
+		printf '\033[0m'; \
+		exit 1; \
+	fi; \
+	printf '\033[1;32m=== FPV-ALL PASSED (modes: $(AES_MODES)) ===\033[0m\n'
 
 # ----- Codegen ---------------------------------------------------------------
 

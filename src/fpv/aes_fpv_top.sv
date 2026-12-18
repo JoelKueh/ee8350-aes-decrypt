@@ -3,7 +3,7 @@
 // FPV top module for the AES core
 //
 
-module aes_fpv_top import aes_env_pkg::*; (
+module aes_fpv_top import aes_pkg::*; (
     input  logic              clk,
     input  logic              rst,
 
