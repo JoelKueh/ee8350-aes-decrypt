@@ -113,7 +113,10 @@ proc ual {} {
     # DPV_LD2 - Plaintext output matches the specification
     lemma pt_eq    = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
 
-    # DPV_LD3 - Decrypt must return to idle after the transaction is done
+    # DPV_LD3 - `decrypt_state` is non-S0 during decryption and returns to S0 on completion
+    for {set c 1} {$c < $::PT_CYCLE} {incr c} {
+        lemma active_state_$c = (impl.decrypt_state([cyc_out $c]) != 15'b1)
+    }
     lemma ret_idle = (impl.decrypt_state([cyc_out $::PT_CYCLE]) == 15'b1)
 }
 

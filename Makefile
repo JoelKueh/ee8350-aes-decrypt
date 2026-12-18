@@ -49,7 +49,8 @@ DPI_LIBS := $(DPI_DIR)/Decrypt128/libDecrypt128_dpi \
 
 # Source Filelist Configuration
 SPC_SRCS := $(wildcard $(SPC_DIR)/*.cpp)
-DPV_SRCS := $(DPV_DIR)/aes_decrypt_hector_top.cpp
+DPV_SRCS := $(DPV_DIR)/aes_decrypt_hector_top.cpp \
+			$(DPV_DIR)/aes_keyexp_hector_top.cpp
 FPV_SRCS :=
 HDL_SRCS := $(HDL_DIR)/generic/generic_muxfx.v \
             $(HDL_DIR)/gfmul.sv \

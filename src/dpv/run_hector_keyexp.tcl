@@ -82,7 +82,10 @@ proc ual {} {
     # DPV_LK3 - `rkey_last` is asserted on the last cycle of the expansion
     lemma rkey_last = impl.rkey_last([cyc_in $::LAST_CYCLE]);
 
-    # DPV_LK4 - `keyexp_state` must return to S0 after the expansion is complete
+    # DPV_LK4 - `keyexp_state` is non-S0 during key expansion and returns to S0 on completion
+    for {set c 1} {$c < $::LAST_CYCLE} {incr c} {
+        lemma active_state_$c = (impl.keyexp_state([cyc_out $c]) != 0)
+    }
     lemma ret_idle = (impl.keyexp_state([cyc_out $::LAST_CYCLE]) == 0)
 
     # SANITY - `Rcon` should return to 1 in S0, this is proven by FPV (S0 -> Rcon == 1)
