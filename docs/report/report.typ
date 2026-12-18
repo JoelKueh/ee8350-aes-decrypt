@@ -62,7 +62,7 @@
 
 = Verification Plan
 
-The OpenCores AES Decryption Core for FPGA is split up tinto three components. The Key Expander accepts key text on the
+The OpenCores AES Decryption Core for FPGA is split up into three components. The Key Expander accepts key text on the
 "kt" interface and expands it into a series of round keys. The Decryption Engine accepts input ciphertext on the "ct"
 interface and decrypts it into plaintext, which is returned on the "pt" interface. The Key Expander and Decryption
 Engine communicate through the Key Schedule Buffer, which implements a Last-In-First-Out (LIFO) buffer that holds the
@@ -188,12 +188,12 @@ the scoreboard. The complete testbench architecture is in @tb below.
 ) <tb>
 
 Stimulus is modeled as sequences of bursts. Individual ciphertext and keytext sequences are passed to the CT and PT
-agents which drive data onto the ready/valid input interfaces. These low-level sequences are bundeled into a burst
+agents which drive data onto the ready/valid input interfaces. These low-level sequences are bundled into a burst
 virtual sequence. Each burst models a single keytext expansion followed by some number of decryptions (including zero).
 
 Three tests were designed to fully cover the verification plan. The functional test targets datapath coverage as well
 as ct/kt/pt control signal coverage. The reset test targets reset timing coverage. The known answer test supplements
-the datapath coverage from the functional test with known vectors from availiable specifications. Across all tests,
+the datapath coverage from the functional test with known vectors from available specifications. Across all tests,
 plaintext output is checked against the MATLAB golden model in the environment scoreboard. The MATLAB model itself is
 verified against the same known answer tests used to verify the DUT.
 
@@ -201,8 +201,8 @@ verified against the same known answer tests used to verify the DUT.
 
 The formal verification plan is built around the HECTOR datapath verification engine. This engine verifies the Decrypt
 and KeyExpand modules independently through a generic transaction correctness proof. By making the initial state
-assumptions minimal and by leaving inputs laregely unconstrained, we can formulate a generic proof for the correctness
-of any transacion. More specifically we assume that the DUT starts in S0 and prove that the DUT returns to S0 at the end
+assumptions minimal and by leaving inputs largely unconstrained, we can formulate a generic proof for the correctness
+of any transaction. More specifically we assume that the DUT starts in S0 and prove that the DUT returns to S0 at the end
 of the transaction. Therefore all possible transaction sequences are proven by induction. The datapath verification plan
 is in Table 2 below.
 
@@ -272,8 +272,8 @@ is in Table 2 below.
   caption: [DPV verification plan for the AES decryption core.]
 ) <fvplan-dpv>
 
-The FPV verfication plan supports the datapath verification plan, proving the assumptions on which the datapath
-verification relies. The FPV plan is strucutred into properites (which are verified by VC Formal) and gurantees (bundles
+The FPV verification plan supports the datapath verification plan, proving the assumptions on which the datapath
+verification relies. The FPV plan is structured into properties (which are verified by VC Formal) and guarantees (bundles
 of properties that prove some specific behavior). The top level FPV plan ties together the guarantees, properties, and
 lemmas of the different FPV and DPV tests and unifies them into top level guarantees that represent the important
 properties of the core. The FPV plan is in Table 3 below. The dependency graphs for the formal verification plan are
@@ -383,14 +383,14 @@ induction proof used for DPV.
 Verification revealed two different bugs in the DUT. Input timing coverage revealed that the `kt_rdy` signal was not
 gated on the state of the decryption model. This was fixed by adding an additional ready gate to the top module as in
 @dut-fix. A discrepancy between formal synthesis and simulation revealed an additional DUT bug. The root cause of this
-was a simulation race condition caused by the use of the postincrement and postdecrement operators in an `always_ff`
+was a simulation race condition caused by the use of the post-increment and post-decrement operators in an `always_ff`
 block. Replacing these with non-blocking assignments fixed that error. The modified DUT passes all functional and
 formal tests. Every property in the function and formal plans is covered.
 
 #figure(
 ```systemverilog
 // Key Schedule Buffer Overwrite Bug
-// - DUT advertizes kt_rdy when decryption engine is busy
+// - DUT advertises kt_rdy when decryption engine is busy
 // - The key expander module can therefore write to the buffer while the DUT is waiting.
 // - ct handshake is blocked by combinational path from kt_vld to rkey_vld_decrypt to ct_rdy
 // - kt handshake is not blocked by decrypt state at all.
@@ -406,15 +406,15 @@ assign kt_rdy = keyexp_kt_rdy && dec_kt_allow;
 
 All three DUT parameterizations pass the three tests (`aes_func_test`, `aes_reset_test`, and `aes_kat_test`). The
 functional test verifies 1000 bursts (around 8000 individual decryptions) and is able to achieve full coverage of the
-Sbox LUTs and `ct`/`kt` control signalling in a single run. The reset test verifies 500 reset iterations and achieves
-full coverage of `rst` control signalling in a single run. The functional and reset tests alone are sufficient to hit
-100% assertion and group coverage. The known answer test does not contriute meaningfully to the coverage, but serves
+Sbox LUTs and `ct`/`kt` control signaling in a single run. The reset test verifies 500 reset iterations and achieves
+full coverage of `rst` control signaling in a single run. The functional and reset tests alone are sufficient to hit
+100% assertion and group coverage. The known answer test does not contribute meaningfully to the coverage, but serves
 as additional verification for the correctness of the datapath.
 
 Coverage results were collected independently for each of the the three parameterizations across and were aggregated
 across the three tests. The test suite achieved 100% assert and group coverage for each design and achieved very high
 line, condition, toggle, and branch coverage. I suspect that the remaining coverage is related to the compile-time
-DUT parameterization. Full coverage of all the groups and assertions in the design is enough to fully verify all of
+DUT parameterizations. Full coverage of all the groups and assertions in the design is enough to fully verify all of
 the items on the verification plan. Detailed coverage of the groups and assertions is below in Figures 8 and 9.
 
 #figure(
@@ -471,7 +471,7 @@ All three DUT parameterizations pass the Decrypt and KeyExpand proofs. Cutpoints
 states to speed up the decryption datapath proof. A complete DPV proof for a single transaction (control signals fixed)
 with arbitrary payload took just under an hour to complete. After splitting the proof to verify Decrypt and KeyExpand
 individually, relaxing the initial state constraints, and inserting the cutpoints, the total time to prove the Decrypt
-and KeyExpand datapath was reduced to around 2 minutes. The 192 and 256-bit DUT also passed datapth verfication, but
+and KeyExpand datapath was reduced to around 2 minutes. The 192 and 256-bit DUT also passed datapath verification, but
 the results are not listed here. Results of DPV for the 128-bit parameterization can be found in Table 4 below.
 
 All three DUT parameterizations also pass full FPV verification. As I had hoped, the properties were simple enough that
@@ -576,15 +576,15 @@ constrained to 0 during FPV. Results of FPV for the 128-bit parameterization can
 
 Assuming the accuracy of my formal verification plan and the correctness of the implementation of the properties and
 lemmas therein, these results achieve full coverage of the design. The chain of FPV and DPV proof is able to build the
-top level guarantees of device function (plaintext correctness and control signaling correctness) using only assumpions
+top level guarantees of device function (plaintext correctness and control signaling correctness) using only assumptions
 about reset and the presence of ciphertext and keytext.
 
 = Conclusions
 
 In this project, I successfully verified the OpenCores AES Decryption Core for FPGA. In functional verification, a UVM
 testbench was integrated with a DPI-C transpilation of a MATLAB model of the decryption algorithm. The tests used
-included a functional test to stress the datapath and control signaling, a resest test to stress reset timing, and a
-known answer test to supplement the datapath verification done by the fucntional test. In formal verification, the
+included a functional test to stress the datapath and control signaling, a reset test to stress reset timing, and a
+known answer test to supplement the datapath verification done by the functional test. In formal verification, the
 MATLAB model was transpiled to HECTOR C++. The RTL implementation of the Decrypt and KeyExpand modules were proven
 proven equivalent to the MATLAB specification independently. This proof was carefully crafted to cover all possible
 decryption sequences by induction. The top-level signaling properties of the core were proven along with the assumptions
@@ -592,21 +592,21 @@ used in DPV through FPV. All formal properties were proven without bounds.  Func
 independently achieved 100% coverage of their respective plans.
 
 There were many challenges that I had to overcome to get the project to this state. I learned a lot about proper UVM
-testbench strucutre as well as about tooling that I was previously unfamiliar with (such as VC Formal, HECTOR, and
+testbench structure as well as about tooling that I was previously unfamiliar with (such as VC Formal, HECTOR, and
 MATLAB Coder). In UVM, the implementation of the reset test was particularly challenging. It was difficult to wire in
 the machinery to clear the scoreboard and restart the agents when reset was asserted. Formal verification was
 particularly difficult simply because I knew little about the available tooling before starting this project. The most
 difficult part of all would have to be writing the formal verification plan. Even for a simple module like this,
 breaking complex guarantees into groups of formal, pin-level properties is remarkably difficult. I revised my formal
-verification plan multiple times to strenghten properties that I once thought were sufficient. Even now, it wouldn't
+verification plan multiple times to strengthen properties that I once thought were sufficient. Even now, it wouldn't
 surprise me if there are minor logical errors in my formal plan.
 
 Overall, I am very happy with the setup that I used. Somewhat surprisingly, transpiling MATLAB to DPI-C and HECTOR C++
-was relatively painless. I was particularly impressesd with the way that MATLAB Coder could automatically flatten my
-formal implementation of the S-box and inverse S-box transform into LUTs for efficency. I was also really impressed
+was relatively painless. I was particularly impressed with the way that MATLAB Coder could automatically flatten my
+formal implementation of the S-box and inverse S-box transform into LUTs for efficiency. I was also really impressed
 the capability of the HECTOR datapath verification engine. If I were to do this project over again, there is not much
-that I would change. I would likely refine the coverage models in my verification plan and their implmentation in UVM.
-I would also try to find a better way to keep track of the proeprties in my formal verification plan. As the complexity
+that I would change. I would likely refine the coverage models in my verification plan and their implementation in UVM.
+I would also try to find a better way to keep track of the properties in my formal verification plan. As the complexity
 of the formal plan grew, it became increasingly difficult to wrap my head around the whole.
 
 #pagebreak()
@@ -617,17 +617,17 @@ of the formal plan grew, it became increasingly difficult to wrap my head around
 
 = AI Disclosure
 
-I used AI (spefically Gemini 4 Neon) during the development of this project. The use of AI was intended to supplement
+I used AI (specifically Gemini 4 Neon) during the development of this project. The use of AI was intended to supplement
 my learning. To the best of my knowledge, the following is a complete list of all of the ways in which I used AI:
 
-1. Direct Generation - A very small amount of code was directly generateed by AI.
+1. Direct Generation - A very small amount of code was directly generated by AI.
   - Makefile - AI generated substantial portions of my Makefile. Much of the file is mine, but some of the targets in
     the FPV, VCS, and VL groups were generated by AI. This allowed me to write a much more effective test setup for more
     efficient iteration and debugging.
   - Dependency Graphs - Figures 2, 3, and 4 are CetZ diagrams generated from the formal plan by AI. The content of the
     plan and table was written by me, but AI generated the related figures.
 2. Iterative Refinement - Small sections of code were sometimes passed to AI for refinement.
-  - Assertions - In some cases, I used AI to help refine my assertions. This included asking AI to suggest altenative
+  - Assertions - In some cases, I used AI to help refine my assertions. This included asking AI to suggest alternative
     syntaxes to make the property more readable.
   - DPV/FPV Scripts - Sections of the DPV and FPV run scripts were refined by AI. This was particularly helpful when
     I was trying to figure out how to wire up the cutpoints.
@@ -643,14 +643,14 @@ my learning. To the best of my knowledge, the following is a complete list of al
    all of the new tools that I used in this project. I also used AI to find some alternative/better architectures that
    improved my UVM environment.
   - Transaction / Timing Model - Prompting AI helped me to figure out how to model delay in the burst sequence
-    (ciphertext and keytext is randomized independently, but ciphertex cannot be asserted before keytext).
+    (ciphertext and keytext is randomized independently, but ciphertext cannot be asserted before keytext).
   - Interfaces - I've long been looking for a good way to integrate a DUT that uses generic port lists into an
     environment that uses interfaces (since even before this class). Prompting AI helped me to find the solution of
     using "wire" instead of "logic" in the interface to resolve multiple driver issues.
   - Reset - Prompting AI helped me to find out about the `sync_accept_on` directive for writing properties with a
     synchronous reset. It also helped me to learn about best practices for architecting my agents and testbench to
     handle synchronous reset.
-  - MATLAB - I used AI to learn what features were availiable to me to write my golden model. I also used AI to figure
+  - MATLAB - I used AI to learn what features were available to me to write my golden model. I also used AI to figure
     out how to properly configure MATLAB Coder for DPI-C and HECTOR C++ generation.
   - DPV - I used AI to supplement my research into the HECTOR tooling. This helped me to find best practices for setting
     up initial assumptions and wiring cutpoints.
