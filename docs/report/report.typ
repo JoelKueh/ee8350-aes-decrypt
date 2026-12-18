@@ -618,7 +618,7 @@ of the formal plan grew, it became increasingly difficult to wrap my head around
 = AI Disclosure
 
 I used AI (spefically Gemini 4 Neon) during the development of this project. The use of AI was intended to supplement
-my learning. The ways in which I used AI are listed below.
+my learning. To the best of my knowledge, the following is a complete list of all of the ways in which I used AI:
 
 1. Direct Generation - A very small amount of code was directly generateed by AI.
   - Makefile - AI generated substantial portions of my Makefile. Much of the file is mine, but some of the targets in
@@ -631,7 +631,27 @@ my learning. The ways in which I used AI are listed below.
     syntaxes to make the property more readable.
   - DPV/FPV Scripts - Sections of the DPV and FPV run scripts were refined by AI. This was particularly helpful when
     I was trying to figure out how to wire up the cutpoints.
-3. Knowledge Retrieval - Limited
-
-
+3. Review / Static Analysis - I used AI to review some of my code and verification plan.
+  - Formal verification plan - Prompting AI is what got me to use the "Guarantee" structure that I used for my plan.
+    My initial plan went straight from lemmas to properties and was somewhat messy.
+  - MATLAB Code - All things considered, I'm not great at writing MATLAB code. I used AI to find a couple errors in my
+    implementation that were due to my unfamiliarity with MATLAB syntax.
+  - SystemVerilog - I occasionally used AI to resolve obscure compilation/elaboration errors.
+  - DPV - AI helped me to resolve some of my errors in the HECTOR TCL script. In particular, it helped me with cutpoint
+    wiring. I found that most of HECTOR DPV was intuitive, but wiring up cutpoints was a particular pain point.
+4. Knowledge Retrieval - I used a mixture of looking at documentation, looking online, and prompting AI to learn about
+   all of the new tools that I used in this project. I also used AI to find some alternative/better architectures that
+   improved my UVM environment.
+  - Transaction / Timing Model - Prompting AI helped me to figure out how to model delay in the burst sequence
+    (ciphertext and keytext is randomized independently, but ciphertex cannot be asserted before keytext).
+  - Interfaces - I've long been looking for a good way to integrate a DUT that uses generic port lists into an
+    environment that uses interfaces (since even before this class). Prompting AI helped me to find the solution of
+    using "wire" instead of "logic" in the interface to resolve multiple driver issues.
+  - Reset - Prompting AI helped me to find out about the `sync_accept_on` directive for writing properties with a
+    synchronous reset. It also helped me to learn about best practices for architecting my agents and testbench to
+    handle synchronous reset.
+  - MATLAB - I used AI to learn what features were availiable to me to write my golden model. I also used AI to figure
+    out how to properly configure MATLAB Coder for DPI-C and HECTOR C++ generation.
+  - DPV - I used AI to supplement my research into the HECTOR tooling. This helped me to find best practices for setting
+    up initial assumptions and wiring cutpoints.
 
