@@ -193,17 +193,30 @@ verified against the same known answer tests used to verify the DUT.
 
 == Formal Verification Plan
 
-Table 2 below contains the detailed formal verification plan for the AES decryption core. The formal verification plan
+The formal verification plan is built around the HECTOR datapath verification engine. This engine verifies the Decrypt
+and KeyExpand modules independently through a generic transaction correctness proof. By making the initial state
+assumptions minimal and by leaving inputs laregely unconstrained, we can formulate a generic proof for the correctness
+of any transacion. More specifically we assume that the DUT starts in S0 and prove that the DUT returns to S0 at the end
+of the transaction. Therefore all possible transaction sequences are proven by induction. The datapath verification plan
+is in Table 2 below.
+
+#pagebreak()
 
 #breakable-figure(
   table(
-    columns: (5.5em, 6.5em, 1fr),
+    columns: (5.1em, 6.0em, 1fr),
     align: horizon + left,
+    stroke: luma(185),
 
-    table.cell(rowspan: 2)[*ID*], [*Type*], [*Description*],
-    table.cell(colspan: 2)[*Justification / Dependencies*],
+    table.cell(rowspan: 2, fill: luma(225))[*ID*],
+    table.cell(fill: luma(225))[*Type*],
+    table.cell(fill: luma(225))[*Description*],
+    table.cell(colspan: 2, fill: luma(225))[*Justification / Dependencies*],
 
-    [*1*], table.cell(colspan: 2)[*DPV — Decrypt*],
+    table.cell(fill: luma(242))[*1*], table.cell(colspan: 2, fill: luma(242))[*DPV — Decrypt*],
+    [DPV\_LD1], [Lemma], [`pt_vld` is high LATENCY cycles after `ct` handshake],
+    [DPV\_LD2], [Lemma], [`pt` output matches the specification],
+
     table.cell(rowspan: 2)[DPV\_AD1], [Assumption],
     [Ciphertext is presented on the `ct` interface on some cycle c0],
     table.cell(colspan: 2)[First-order assumption],
@@ -222,16 +235,18 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
 
     table.cell(rowspan: 2)[DPV\_AD5], [Assumption],
     [`rkey_vld` is high whenever KschBuffer contains a valid key schedule],
-    table.cell(colspan: 2)[FPV\_GB1 - Guarantees that `rkey_vld_out` is high iff the buffer holds a complete, valid schedule],
+    table.cell(colspan: 2)[FPV\_GB1 - Guarantees that `rkey_vld_out` is high iff the buffer holds a valid schedule],
 
     table.cell(rowspan: 2)[DPV\_AD6], [Assumption],
     [The decrypt engine receives the correct key schedule on the rkey interface],
-    table.cell(colspan: 2)[FPV\_GB2 - Guarantees that KschBuffer delivers the complete, correct schedule in LIFO order],
+    table.cell(colspan: 2)[FPV\_GB2 - Guarantees that KschBuffer delivers the correct schedule in LIFO order],
 
-    [DPV\_LD1], [Lemma], [`pt_vld` is high LATENCY cycles after `ct` handshake],
-    [DPV\_LD2], [Lemma], [`pt` output matches the specification],
+    table.cell(fill: luma(242))[*2*], table.cell(colspan: 2, fill: luma(242))[*DPV — Key Expand*],
+    [DPV\_LK1], [Lemma], [`rkey_vld` is high on all 11 cycles of the expansion],
+    [DPV\_LK2], [Lemma], [`rkey` output matches the specification on all 11 cycles of the expansion],
+    [DPV\_LK3], [Lemma], [`rkey_last` is asserted on the last cycle of the expansion],
+    [DPV\_LK4], [Lemma], [`keyexp_state` is non-S0 during expansion and returns to S0 on completion],
 
-    [*2*], table.cell(colspan: 2)[*DPV — Key Expand*],
     table.cell(rowspan: 2)[DPV\_AK1], [Assumption],
     [Keytext is presented on the `kt` interface on some cycle c0],
     table.cell(colspan: 2)[First-order assumption],
@@ -247,20 +262,32 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
     table.cell(rowspan: 2)[DPV\_AK4], [Assumption],
     [`Rcon` is `8'h01` when in S0],
     table.cell(colspan: 2)[FPV\_PK3 - Verifies that `Rcon` is `8'h01` when `keyexp_state` is S0],
+  ),
+  caption: [DPV verification plan for the AES decryption core.]
+) <fvplan-dpv>
 
-    [DPV\_LK1], [Lemma], [`rkey_vld` is high on all 11 cycles of the expansion],
-    [DPV\_LK2], [Lemma], [`rkey` output matches the specification on all 11 cycles of the expansion],
-    [DPV\_LK3], [Lemma], [`rkey_last` is asserted on the last cycle of the expansion],
-    [DPV\_LK4], [Lemma], [`keyexp_state` is non-S0 during key expansion and returns to S0 on completion],
+The FPV verfication plan supports the datapath verification plan, proving the assumptions on which the datapath
+verification relies. The FPV plan is strucutred into properites (which are verified by VC Formal) and gurantees (bundles
+of properties that prove some specific behavior). The top level FPV plan ties together the guarantees, properties, and
+lemmas of the different FPV and DPV tests and unifies them into top level guarantees that represent the important
+properties of the core. The FPV plan is in Table 3 below. The dependency graphs for the formal verification plan are
+in Figures 2, 3, and 4 below. Note in Figure 2 that the circular dependency is due to the return-to-S0
+induction proof used for DPV.
 
-    [*3*], table.cell(colspan: 2)[*FPV — Top*],
-    [FPV\_PT1], [Property], [`ct_rdy` is high iff `decrypt_state` is S0 and `rkey_vld` is high],
-    [FPV\_PT2], [Property], [`kt_rdy` is high iff `keyexp_state` is S0 and `decrypt_state` idle or on its last round],
-    [FPV\_PT3], [Property], [`pt_vld` is low after reset],
-    [FPV\_PT4], [Property], [`pt_vld` rises iff decryption is complete],
-    [FPV\_PT5], [Property], [`pt_vld` falls iff handshake is observed on `ct`],
-    [FPV\_PT6], [Property], [`pt` is stable when `pt_vld` is high and there is no handshake on `ct`],
+#pagebreak()
 
+#breakable-figure(
+  table(
+    columns: (5.5em, 6.5em, 1fr),
+    align: horizon + left,
+    stroke: luma(185),
+
+    table.cell(rowspan: 2, fill: luma(225))[*ID*],
+    table.cell(fill: luma(225))[*Type*],
+    table.cell(fill: luma(225))[*Description*],
+    table.cell(colspan: 2, fill: luma(225))[*Justification / Dependencies*],
+
+    table.cell(fill: luma(242))[*1*], table.cell(colspan: 2, fill: luma(242))[*FPV — Top*],
     table.cell(rowspan: 3)[FPV\_GT1], [Guarantee],
     [`ct_rdy` and `kt_rdy` reflect module readiness and prevent illegal handshakes],
     table.cell(colspan: 2)[FPV\_PT1 - Verifies that `ct_rdy` is high when it should be and low when it should be],
@@ -274,13 +301,14 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
     table.cell(colspan: 2)[FPV\_PT6 - Verifies that `pt` cannot change when `pt_vld` is high],
     table.cell(colspan: 2)[DPV\_LD2 - Verifies that `pt` output matches the specification],
 
-    [*4*], table.cell(colspan: 2)[*FPV — Decrypt*],
-    [FPV\_PD1], [Property], [`klen_sel` is consistent with `AES_MODE`],
-    [FPV\_PD2], [Property], [`decrypt_state` is S0 when coming out of reset],
-    [FPV\_PD3], [Property], [`decrypt_state` stays S0 until a handshake arrives on CT],
-    [FPV\_PD4], [Property], [`decrypt_state` is non-S0 during decryption and returns to S0 on completion],
-    [FPV\_PD5], [Property], [`next_rkey` is low iff `decrypt_state` is zero and there is no handshake on CT],
+    [FPV\_PT1], [Property], [`ct_rdy` is high iff `decrypt_state` is S0 and `rkey_vld` is high],
+    [FPV\_PT2], [Property], [`kt_rdy` is high iff `keyexp_state` is S0 and `decrypt_state` idle or on its last round],
+    [FPV\_PT3], [Property], [`pt_vld` is low after reset],
+    [FPV\_PT4], [Property], [`pt_vld` rises iff decryption is complete],
+    [FPV\_PT5], [Property], [`pt_vld` falls iff handshake is observed on `ct`],
+    [FPV\_PT6], [Property], [`pt` is stable when `pt_vld` is high and there is no handshake on `ct`],
 
+    table.cell(fill: luma(242))[*2*], table.cell(colspan: 2, fill: luma(242))[*FPV — Decrypt*],
     table.cell(rowspan: 4)[FPV\_GD1], [Guarantee],
     [`decrypt_state` is S0 iff decrypt is idle],
     table.cell(colspan: 2)[FPV\_PD2 - Verifies that `decrypt_state` is S0 out of reset],
@@ -292,13 +320,13 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
     table.cell(colspan: 2)[FPV\_GD1 - Verifies that `next_rkey` is high when it should be],
     table.cell(colspan: 2)[FPV\_PD5 - Verifies that `next_rkey` is high when it should be],
 
-    [*5*], table.cell(colspan: 2)[*FPV — Key Schedule Buffer*],
-    [FPV\_PB1], [Property], [`rkey_vld_out` is low after reset],
-    [FPV\_PB2], [Property], [`rkey_vld_out` rises iff the buffer is filled and no handshake occurs on kt],
-    [FPV\_PB3], [Property], [`rkey_vld_out` falls iff a handshake occurs on kt],
-    [FPV\_PB4], [Property], [The key schedule buffer obeys LIFO ordering],
-    [FPV\_PB5], [Property], [The key schedule cannot be overwritten mid-decryption],
+    [FPV\_PD1], [Property], [`klen_sel` is consistent with `AES_MODE`],
+    [FPV\_PD2], [Property], [`decrypt_state` is S0 when coming out of reset],
+    [FPV\_PD3], [Property], [`decrypt_state` stays S0 until a handshake arrives on CT],
+    [FPV\_PD4], [Property], [`decrypt_state` is non-S0 during decryption and returns to S0 on completion],
+    [FPV\_PD5], [Property], [`next_rkey` is low iff `decrypt_state` is zero and there is no handshake on CT],
 
+    table.cell(fill: luma(242))[*3*], table.cell(colspan: 2, fill: luma(242))[*FPV — Key Schedule Buffer*],
     table.cell(rowspan: 4)[FPV\_GB1], [Guarantee],
     [`rkey_vld_out` is high iff the buffer holds a complete, valid schedule],
     table.cell(colspan: 2)[FPV\_PB1 - Verifies that `rkey_vld_out` is low after reset.],
@@ -313,12 +341,13 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
     table.cell(colspan: 2)[FPV\_GD2 - Verifies that Decrypt requests the round key schedule properly],
     table.cell(colspan: 2)[FPV\_GK2 - Verifies that KeyExpand presents the round key schedule properly],
 
-    [*6*], table.cell(colspan: 2)[*FPV — Key Expand*],
-    [FPV\_PK1], [Property], [`keyexp_state` is S0 when coming out of reset],
-    [FPV\_PK2], [Property], [`keyexp_state` stays S0 until a handshake arrives on KT],
-    [FPV\_PK3], [Property], [`Rcon` is `8'h01` when `keyexp_state` is S0],
-    [FPV\_PK4], [Property], [`rkey_vld` is high iff there is a handshake on KT or `keyexp_state` is not S0],
+    [FPV\_PB1], [Property], [`rkey_vld_out` is low after reset],
+    [FPV\_PB2], [Property], [`rkey_vld_out` rises iff the buffer is filled and no handshake occurs on kt],
+    [FPV\_PB3], [Property], [`rkey_vld_out` falls iff a handshake occurs on kt],
+    [FPV\_PB4], [Property], [The key schedule buffer obeys LIFO ordering],
+    [FPV\_PB5], [Property], [The key schedule cannot be overwritten mid-decryption],
 
+    table.cell(fill: luma(242))[*4*], table.cell(colspan: 2, fill: luma(242))[*FPV — Key Expand*],
     table.cell(rowspan: 4)[FPV\_GK1], [Guarantee],
     [`keyexp_state` is S0 iff KeyExpand is idle],
     table.cell(colspan: 2)[FPV\_PK1 - Verifies that `keyexp_state` is S0 coming out of reset],
@@ -330,9 +359,15 @@ Table 2 below contains the detailed formal verification plan for the AES decrypt
     table.cell(colspan: 2)[FPV\_PK4 - Verifies that `rkey_vld` cannot corrupt the buffer when idle],
     table.cell(colspan: 2)[DPV\_LK1 - Verifies that `rkey_vld` is high for all 11 expansion cycles],
     table.cell(colspan: 2)[DPV\_LK2 - Verifies that round key output matches the specification],
+
+    [FPV\_PK1], [Property], [`keyexp_state` is S0 when coming out of reset],
+    [FPV\_PK2], [Property], [`keyexp_state` stays S0 until a handshake arrives on KT],
+    [FPV\_PK3], [Property], [`Rcon` is `8'h01` when `keyexp_state` is S0],
+    [FPV\_PK4], [Property], [`rkey_vld` is high iff there is a handshake on KT or `keyexp_state` is not S0],
   ),
-  caption: [Formal verification plan for the AES decryption core.]
-) <fvplan>
+  caption: [FPV verification plan for the AES decryption core.]
+) <fvplan-fpv>
+
 
 #include "fvplan.typ"
 
