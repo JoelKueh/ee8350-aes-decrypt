@@ -29,7 +29,7 @@
 // ==========================================
 
 #page(numbering: none)[
-  #v(2.4in) // Pushes title block down comfortably on the page
+  #v(2.4in)
 
   #align(center)[
     #text(20pt)[*EE8350 - AES Decrypt*] \
@@ -37,7 +37,7 @@
   ]
 
   #pad(x: 0.75in)[
-    #h(2em) This report details the verification plan and results for the FPGA AES Decryption Core from
+    #h(2em) This report details the verification plan and results for the FPGA AES decryption core from
     OpenCores. This core contains an implementation of the AES decryption algorithm described in
     FIPS-197 and is parameterizable for key lengths of 128, 192, and 256 bits. The core is
     verified against a behavioral reference model of the AES core written in MATLAB and against
@@ -56,9 +56,291 @@
 // 1. Verification Plan and UVM Testbench
 // ==========================================
 
-= Functional Verification Plan
+= Verification Plan
 
-= Functional Verification Results
+The OpenCores AES Decryption Core for FPGA is split up tinto three components. The Key Expander accepts key text on the
+"kt" interface and expands it into a series of round keys. The Decryption Engine accepts input ciphertext on the "ct"
+interface and decrypts it into plaintext, which is returned on the "pt" interface. The Key Expander and Decryption
+Engine communicate through the Key Schedule Buffer, which implements a Last-In-First-Out (LIFO) buffer that holds the
+different round keys. The top-level verification priorities for the AES core are as follows:
+
+1. The core must decrypt ciphertext to correct plaintext consistent with the FIPS-197 specification.
+2. The core must obey common interface rules on the ciphertext, keytext, and plaintext interfaces.
+3. The core must have a fixed latency that matches the specification.
+4. The core must be ready to accept new data whenever it is not processing.
+
+As a learning excercise, I verified these properties using both functional and formal techniques. Both approaches
+cover all design properties independently. I present both approaches individually in the following subsections before
+comparing the results in the "Verification Results" section.
+
+== Functional Verification
+
+Table 1 below contains the detailed functional verification plan for the AES decryption core. Decryption correctness
+is determined by comparison with a MATLAB golden model integrated into the environment through DPI-C. A mixture of
+assertions and cover properties verify control signaling. Coverage for the environment control signal (`rst`, `ct_vld`,
+and `kt_vld`) timing is tracked using saturating counters (0-18) that hold count the number of cycles between `ct`
+and `kt` handshakes and control signal assertion.
+
+#let breakable-figure(..args) = {
+  show figure: set block(breakable: true)
+  figure(..args)
+}
+
+#breakable-figure(
+  table(
+    columns: (2.0em, 8em, 1fr),
+    align: horizon + left,
+    
+    table.cell(rowspan:2)[*ID*], [*Requirement*], [*Description*],
+    table.cell(colspan:2)[*Verification*],
+
+    [*1*], table.cell(colspan:2)[*Configuration*],
+    table.cell(rowspan:2)[1.1], [128/192/256-bit Key Length],
+    [Verify that the DUT supports compile-time configuration for 128, 192, and 256-bit key
+    lengths.],
+    table.cell(colspan:2)[Fully cover all three DUT configurations independently.],
+
+    [*2*], table.cell(colspan:2)[*Reset*],
+    table.cell(rowspan:4)[2.1], [Synchronous Warm Reset],
+    [Verify that DUT state transitions to 0 on reset and any stored key or ciphertext is dropped.],
+    table.cell(colspan:2)[Assert that the expander and decrypt modules return to state 0 after reset.],
+    table.cell(colspan:2)[Verify that transactions before and after reset are processed successfully.],
+    table.cell(colspan:2)[Cover reset assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+
+    [*3*], table.cell(colspan:2)[*Decryption Engine*],
+    table.cell(rowspan:3)[3.1], [X-Propagation],
+    [Verify that output signals on the `pt` interface are known when `pt_vld` is asserted.],
+    table.cell(colspan:2)[Assert that `pt` is known when `pt_vld` is asserted.],
+    table.cell(colspan:2)[Assert that control signals `pt_vld` and `ct_rdy` are never unknown.],
+
+    table.cell(rowspan:3)[3.2], [PT Stability],
+    [Verify that `pt` is valid from decryption completion to the next `ct` handshake.],
+    table.cell(colspan:2)[Assert that `pt_vld` cannot fall until a handshake on `ct`.],
+    table.cell(colspan:2)[Assert that `pt` cannot change while `pt_vld` is asserted.],
+
+    table.cell(rowspan:4)[3.3], [PT Correctness],
+    [Verify that plaintext output is consistent with the FIPS-197 specification.],
+    table.cell(colspan:2)[Verify that the plaintext output is consistent with that of the
+    behavioral model.],
+    table.cell(colspan:2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
+    table.cell(colspan:2)[Cover all 256 LUT entries in the InvSbox module with CRV.],
+
+    table.cell(rowspan:3)[3.4], [CT Back-to-Back],
+    [Verify that the DUT supports back-to-back ciphertext assertion.],
+    table.cell(colspan:2)[Cover `ct` counts for burst decryptions with bins for 1, 2-15, and 16 transactions via CRV.],
+    table.cell(colspan:2)[Cover `ct` handshake on the same cycle that `pt_vld` rose.],
+
+    table.cell(rowspan:2)[3.4], [CT Ready/Valid],
+    [Verify that `ct_vld` can be asserted on any cycle.],
+    table.cell(colspan:2)[Cover `ct_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+
+    [*4*], table.cell(colspan:2)[*Key Schedule Buffer*],
+    table.cell(rowspan:3)[4.1], [X-Propagation],
+    [Verify that output signals on the `rkey_decrypt` interface are known.],
+    table.cell(colspan:2)[Assert that `rkey_decrypt` is known when `rkey_vld_decrypt` is asserted.],
+    table.cell(colspan:2)[Assert that `rkey_vld_out` is never unknown.],
+
+    table.cell(rowspan:2)[4.2], [LIFO Ordering],
+    [Verify that round keys are returned on the `rkey_decrypt` interface in the opposite order in
+    which they are provided on the `rkey_keyexp` interface.],
+    table.cell(colspan:2)[Assert LIFO ordering between the `rkey_decrypt` and `rkey_keyexp` interfaces.],
+
+    table.cell(rowspan:2)[4.3], [Overwrite],
+    [Verify that data cannot be overwritten while decrypt is in progress.],
+    table.cell(colspan:2)[Assert that buffer data is not modified until the last cycle of the decryption.],
+
+    [*5*], table.cell(colspan:2)[*Key Expander*],
+    table.cell(rowspan:3)[5.1], [X-Propagation],
+    [Verify that output signals on the `rkey_keyexp` interface are known.],
+    table.cell(colspan:2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
+    table.cell(colspan:2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
+
+    table.cell(rowspan:4)[5.2], [Correctness],
+    [Verify that the Key Expander correctly implements the AES key expansion algorithm.],
+    table.cell(colspan:2)[Verify that the round key output is consistent with that of the
+    behavioral model.],
+    table.cell(colspan:2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
+    table.cell(colspan:2)[Cover all 256 LUT entries in the Sbox module with CRV.],
+
+    table.cell(rowspan:2)[3.4], [KT Ready/Valid],
+    [Verify that `kt_vld` can be asserted on any cycle.],
+    table.cell(colspan:2)[Cover `kt_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+  ),
+  caption: [Verification plan for the AES decryption core.]
+) <vplan>
+
+One top-level testbench was sufficient to collect all of the coverage for the the vplan in Table 1. The testbench
+verifies pin level control signal validity with SVA and coverage modules bound to the DUT. Datapath correctness is
+verified by a transaction-level scoreboard which compares observed transactions to a MATLAB golden model connected via
+DPI-C. Datapath coverage is tracked by LUT coverage modules bound to the Sbox and InvSbox LUTs in the design. LUT
+coverage is disabled during reset iterations to prevent false coverage on transactions that were never verified against
+the scoreboard. The complete testbench architecture is in @tb below.
+
+#figure(
+  image("images/tb.drawio.png", width: 90%),
+  caption: [Block diagram of the testbench architecture.]
+) <tb>
+
+Stimulus is modeled as sequences of bursts. Individual ciphertext and keytext sequences are passed to the CT and PT
+agents which drive data onto the ready/valid input interfaces. These low-level sequences are bundeled into a burst
+virtual sequence. Each burst models a single keytext expansion followed by some number of decryptions (including zero).
+
+Three tests were designed to fully cover the verification plan. The functional test targets datapath coverage as well
+as ct/kt/pt control signal coverage. The reset test targets reset timing coverage. The known answer test supplements
+the datapath coverage from the functional test with known vectors from availiable specifications. Across all tests,
+plaintext output is checked against the MATLAB golden model in the environment scoreboard. The MATLAB model itself is
+verified against the same known answer tests used to verify the DUT.
+
+== Formal Verification Plan
+
+Table 2 below contains the detailed formal verification plan for the AES decryption core. The formal verification plan
+
+#breakable-figure(
+  table(
+    columns: (5.5em, 6.5em, 1fr),
+    align: horizon + left,
+
+    table.cell(rowspan: 2)[*ID*], [*Type*], [*Description*],
+    table.cell(colspan: 2)[*Justification / Dependencies*],
+
+    [*1*], table.cell(colspan: 2)[*DPV — Decrypt*],
+    table.cell(rowspan: 2)[DPV\_AD1], [Assumption],
+    [Ciphertext is presented on the `ct` interface on some cycle c0],
+    table.cell(colspan: 2)[First-order assumption],
+
+    table.cell(rowspan: 2)[DPV\_AD2], [Assumption],
+    [`rst` is not asserted for the entire 11-cycle decryption window],
+    table.cell(colspan: 2)[First-order assumption],
+
+    table.cell(rowspan: 2)[DPV\_AD3], [Assumption],
+    [`klen_sel` is consistent with `AES_MODE`],
+    table.cell(colspan: 2)[FPV\_PD1 - Verifies that the DUT is properly configured with `klen_sel`],
+
+    table.cell(rowspan: 2)[DPV\_AD4], [Assumption],
+    [`decrypt_state` is S0 when not processing ciphertext],
+    table.cell(colspan: 2)[FPV\_GD1 - Guarantees that `decrypt_state` is S0 iff Decrypt is idle],
+
+    table.cell(rowspan: 2)[DPV\_AD5], [Assumption],
+    [`rkey_vld` is high whenever KschBuffer contains a valid key schedule],
+    table.cell(colspan: 2)[FPV\_GB1 - Guarantees that `rkey_vld_out` is high iff the buffer holds a complete, valid schedule],
+
+    table.cell(rowspan: 2)[DPV\_AD6], [Assumption],
+    [The decrypt engine receives the correct key schedule on the rkey interface],
+    table.cell(colspan: 2)[FPV\_GB2 - Guarantees that KschBuffer delivers the complete, correct schedule in LIFO order],
+
+    [DPV\_LD1], [Lemma], [`pt_vld` is high LATENCY cycles after `ct` handshake],
+    [DPV\_LD2], [Lemma], [`pt` output matches the specification],
+
+    [*2*], table.cell(colspan: 2)[*DPV — Key Expand*],
+    table.cell(rowspan: 2)[DPV\_AK1], [Assumption],
+    [Keytext is presented on the `kt` interface on some cycle c0],
+    table.cell(colspan: 2)[First-order assumption],
+
+    table.cell(rowspan: 2)[DPV\_AK2], [Assumption],
+    [`rst` is not asserted for the entire 11-cycle key expansion],
+    table.cell(colspan: 2)[First-order assumption],
+
+    table.cell(rowspan: 2)[DPV\_AK3], [Assumption],
+    [`keyexp_state` is S0 when not processing keytext],
+    table.cell(colspan: 2)[FPV\_GK1 - Guarantees that `keyexp_state` is S0 iff KeyExpand is idle],
+
+    table.cell(rowspan: 2)[DPV\_AK4], [Assumption],
+    [`Rcon` is `8'h01` when in S0],
+    table.cell(colspan: 2)[FPV\_PK3 - Verifies that `Rcon` is `8'h01` when `keyexp_state` is S0],
+
+    [DPV\_LK1], [Lemma], [`rkey_vld` is high on all 11 cycles of the expansion],
+    [DPV\_LK2], [Lemma], [`rkey` output matches the specification on all 11 cycles of the expansion],
+    [DPV\_LK3], [Lemma], [`rkey_last` is asserted on the last cycle of the expansion],
+    [DPV\_LK4], [Lemma], [`keyexp_state` is non-S0 during key expansion and returns to S0 on completion],
+
+    [*3*], table.cell(colspan: 2)[*FPV — Top*],
+    [FPV\_PT1], [Property], [`ct_rdy` is high iff `decrypt_state` is S0 and `rkey_vld` is high],
+    [FPV\_PT2], [Property], [`kt_rdy` is high iff `keyexp_state` is S0 and `decrypt_state` idle or on its last round],
+    [FPV\_PT3], [Property], [`pt_vld` is low after reset],
+    [FPV\_PT4], [Property], [`pt_vld` rises iff decryption is complete],
+    [FPV\_PT5], [Property], [`pt_vld` falls iff handshake is observed on `ct`],
+    [FPV\_PT6], [Property], [`pt` is stable when `pt_vld` is high and there is no handshake on `ct`],
+
+    table.cell(rowspan: 3)[FPV\_GT1], [Guarantee],
+    [`ct_rdy` and `kt_rdy` reflect module readiness and prevent illegal handshakes],
+    table.cell(colspan: 2)[FPV\_PT1 - Verifies that `ct_rdy` is high when it should be and low when it should be],
+    table.cell(colspan: 2)[FPV\_PT2 - Verifies that `kt_rdy` is high when it should be and low when it should be],
+
+    table.cell(rowspan: 6)[FPV\_GT2], [Guarantee],
+    [`pt_vld` is high iff `pt` has valid data matching the specification],
+    table.cell(colspan: 2)[FPV\_PT3 - Verifies that `pt_vld` is low after reset],
+    table.cell(colspan: 2)[FPV\_PT4 - Verifies that `pt_vld` rises only after `pt` becomes valid],
+    table.cell(colspan: 2)[FPV\_PT5 - Verifies that `pt_vld` falls immediately when `pt` becomes invalid],
+    table.cell(colspan: 2)[FPV\_PT6 - Verifies that `pt` cannot change when `pt_vld` is high],
+    table.cell(colspan: 2)[DPV\_LD2 - Verifies that `pt` output matches the specification],
+
+    [*4*], table.cell(colspan: 2)[*FPV — Decrypt*],
+    [FPV\_PD1], [Property], [`klen_sel` is consistent with `AES_MODE`],
+    [FPV\_PD2], [Property], [`decrypt_state` is S0 when coming out of reset],
+    [FPV\_PD3], [Property], [`decrypt_state` stays S0 until a handshake arrives on CT],
+    [FPV\_PD4], [Property], [`decrypt_state` is non-S0 during decryption and returns to S0 on completion],
+    [FPV\_PD5], [Property], [`next_rkey` is low iff `decrypt_state` is zero and there is no handshake on CT],
+
+    table.cell(rowspan: 4)[FPV\_GD1], [Guarantee],
+    [`decrypt_state` is S0 iff decrypt is idle],
+    table.cell(colspan: 2)[FPV\_PD2 - Verifies that `decrypt_state` is S0 out of reset],
+    table.cell(colspan: 2)[FPV\_PD3 - Verifies that `decrypt_state` does not leave S0 until a ciphertext handshake],
+    table.cell(colspan: 2)[FPV\_PD4 - Verifies that `decrypt_state` only returns to S0 when idle],
+
+    table.cell(rowspan: 3)[FPV\_GD2], [Guarantee],
+    [`next_rkey` is asserted for all 11 decryption cycles and low while idle],
+    table.cell(colspan: 2)[FPV\_GD1 - Verifies that `next_rkey` is high when it should be],
+    table.cell(colspan: 2)[FPV\_PD5 - Verifies that `next_rkey` is high when it should be],
+
+    [*5*], table.cell(colspan: 2)[*FPV — Key Schedule Buffer*],
+    [FPV\_PB1], [Property], [`rkey_vld_out` is low after reset],
+    [FPV\_PB2], [Property], [`rkey_vld_out` rises iff the buffer is filled and no handshake occurs on kt],
+    [FPV\_PB3], [Property], [`rkey_vld_out` falls iff a handshake occurs on kt],
+    [FPV\_PB4], [Property], [The key schedule buffer obeys LIFO ordering],
+    [FPV\_PB5], [Property], [The key schedule cannot be overwritten mid-decryption],
+
+    table.cell(rowspan: 4)[FPV\_GB1], [Guarantee],
+    [`rkey_vld_out` is high iff the buffer holds a complete, valid schedule],
+    table.cell(colspan: 2)[FPV\_PB1 - Verifies that `rkey_vld_out` is low after reset.],
+    table.cell(colspan: 2)[FPV\_PB2 - Verifies that `rkey_vld_out` only rises when it should.],
+    table.cell(colspan: 2)[FPV\_PB3 - Verifies that `rkey_vld_out` only falls when it should.],
+
+    table.cell(rowspan: 6)[FPV\_GB2], [Guarantee],
+    [KschBuffer delivers the complete, correct schedule in LIFO order],
+    table.cell(colspan: 2)[FPV\_GB1 - Verifies that `rkey_vld_out` cannot be dropped when decrypt has started],
+    table.cell(colspan: 2)[FPV\_PB5 - Verifies that the buffer obeys LIFO ordering],
+    table.cell(colspan: 2)[FPV\_PB6 - Verifies that the schedule cannot change mid-decryption],
+    table.cell(colspan: 2)[FPV\_GD2 - Verifies that Decrypt requests the round key schedule properly],
+    table.cell(colspan: 2)[FPV\_GK2 - Verifies that KeyExpand presents the round key schedule properly],
+
+    [*6*], table.cell(colspan: 2)[*FPV — Key Expand*],
+    [FPV\_PK1], [Property], [`keyexp_state` is S0 when coming out of reset],
+    [FPV\_PK2], [Property], [`keyexp_state` stays S0 until a handshake arrives on KT],
+    [FPV\_PK3], [Property], [`Rcon` is `8'h01` when `keyexp_state` is S0],
+    [FPV\_PK4], [Property], [`rkey_vld` is high iff there is a handshake on KT or `keyexp_state` is not S0],
+
+    table.cell(rowspan: 4)[FPV\_GK1], [Guarantee],
+    [`keyexp_state` is S0 iff KeyExpand is idle],
+    table.cell(colspan: 2)[FPV\_PK1 - Verifies that `keyexp_state` is S0 coming out of reset],
+    table.cell(colspan: 2)[FPV\_PK2 - Verifies that `keyexp_state` does not leave S0 until a keytext handshake],
+    table.cell(colspan: 2)[DPV\_LK4 - Verifies that `keyexp_state` only returns to S0 when idle],
+
+    table.cell(rowspan: 4)[FPV\_GK2], [Guarantee],
+    [KeyExpand outputs correct round keys and holds `rkey_vld` low when idle],
+    table.cell(colspan: 2)[FPV\_PK4 - Verifies that `rkey_vld` cannot corrupt the buffer when idle],
+    table.cell(colspan: 2)[DPV\_LK1 - Verifies that `rkey_vld` is high for all 11 expansion cycles],
+    table.cell(colspan: 2)[DPV\_LK2 - Verifies that round key output matches the specification],
+  ),
+  caption: [Formal verification plan for the AES decryption core.]
+) <fvplan>
+
+#include "fvplan.typ"
+
+== Functional Verification
+
+// ==========================================
+// 1. Verification Plan and UVM Testbench
+// ==========================================
 
 = Formal Verification Plan
 

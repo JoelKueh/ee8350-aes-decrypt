@@ -15,7 +15,8 @@ module aes_decrypt_sva (
     input wire [14:0]  decrypt_state,
     input wire         next_rkey,
     input wire         ct_vld,
-    input wire         ct_rdy
+    input wire         ct_rdy,
+    input wire         pt_vld
 );
 
 `ifndef FORMAL
@@ -96,5 +97,10 @@ module aes_decrypt_sva (
     a_p_decrypt_last_round: assert property (p_decrypt_last_round)
     else `AES_SVA_ERR("AES_DECRYPT_SVA", "mismatch in last_round")
     c_p_decrypt_last_round: cover property (p_decrypt_last_round);
+
+    // Coverage for back-to-back ciphertext
+    c_p_decrypt_back_to_back: cover property (@(posedge clk) sync_reject_on (rst)
+        ct_hs && $rose(pt_vld)
+    );
 
 endmodule

@@ -7,14 +7,15 @@
 `include "aes_sva_macros.svh"
 
 module aes_keyexp_sva (
-	input wire       clk,
-	input wire       rst,
+	input wire         clk,
+	input wire         rst,
 
-	input wire [0:3] keyexp_state,
-	input wire [0:7] rcon,
-	input wire       rkey_vld,
-	input wire       kt_vld,
-	input wire       kt_rdy
+	input wire [0:3]   keyexp_state,
+	input wire [0:7]   rcon,
+	input wire         rkey_vld,
+	input wire [0:127] rkey,
+	input wire         kt_vld,
+	input wire         kt_rdy
 );
 
 `ifndef FORMAL
@@ -59,5 +60,22 @@ module aes_keyexp_sva (
 	a_p_keyexp_rkey_vld: assert property (p_keyexp_rkey_vld)
 	else `AES_SVA_ERR("AES_KEYEXP_SVA", "Incorrect value on rkey_vld")
 	c_p_keyexp_rkey_vld: cover property (p_keyexp_rkey_vld);
+
+    // X-Propagation Checks
+    property p_keyexp_data_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        rkey_vld |-> !$isunknown(rkey);
+    endproperty
+    a_p_keyexp_data_x_prop: assert property (p_keyexp_data_x_prop)
+    else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Invalid data on ready/valid interface")
+    c_p_keyexp_data_x_prop: cover property (p_keyexp_data_x_prop);
+
+    property p_keyexp_valid_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        !$isunknown(rkey_vld);
+    endproperty
+    a_p_keyexp_valid_x_prop: assert property (p_keyexp_valid_x_prop)
+    else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Invalid valid on ready/valid interface")
+    c_p_keyexp_valid_x_prop: cover property (p_keyexp_valid_x_prop);
 
 endmodule

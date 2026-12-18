@@ -127,4 +127,21 @@ module aes_ksch_buffer_sva (
 	endproperty
 	c_p_ksch_buffer_write_wrap: cover property (p_ksch_buffer_write_wrap);
 
+    // X-Propagation Checks
+    property p_ksch_buffer_data_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        rkey_vld_out |-> !$isunknown(rkey_out);
+    endproperty
+    a_p_ksch_buffer_data_x_prop: assert property (p_ksch_buffer_data_x_prop)
+    else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Invalid data on ready/valid interface")
+    c_p_ksch_buffer_data_x_prop: cover property (p_ksch_buffer_data_x_prop);
+
+    property p_ksch_buffer_valid_x_prop;
+        @(posedge clk) sync_accept_on (rst)
+        !$isunknown(rkey_vld_out);
+    endproperty
+    a_p_ksch_buffer_valid_x_prop: assert property (p_ksch_buffer_valid_x_prop)
+    else `AES_SVA_ERR("AES_KSCH_BUFFER_SVA", "Invalid valid on ready/valid interface")
+    c_p_ksch_buffer_valid_x_prop: cover property (p_ksch_buffer_valid_x_prop);
+
 endmodule

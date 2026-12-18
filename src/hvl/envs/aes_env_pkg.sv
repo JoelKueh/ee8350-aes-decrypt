@@ -55,4 +55,7 @@ package aes_env_pkg;
     `include "aes_sb.svh"
     `include "aes_env.svh"
 
+    // Bit to disable coverage of Sboxes for the reset tests
+    bit sbox_cov_en = 1'b1;
+
 endpackage

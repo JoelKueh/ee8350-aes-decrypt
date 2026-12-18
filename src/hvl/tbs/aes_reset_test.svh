@@ -49,11 +49,15 @@ task aes_reset_test::run_reset_iteration();
 
 	// Send a sequence of transactions that is cancelled by warm reset.
 	`uvm_info("AES_RESET_TEST", "starting mid-reset sequence", UVM_HIGH)
+
+    // Disable Sbox coverage for transactions that could be cancelled by reset.
+	aes_env_pkg::sbox_cov_en = 1'b0;
+
 	fork
 		begin
 			vseq = aes_burst_vseq#()::type_id::create("vseq");
 			vseq.ct_count = pre_rst_ct_count;
-			vseq.fixed_delay = 20 - LATENCY; // Total 20 cycle per keyexp/decrypt
+			vseq.fixed_delay = 20 - LATENCY;
 			vseq.start(env.vsqr);
 			env.sb.wait_for_done();
 			`uvm_fatal("AES_RESET_TEST", "Burst vseq completed before reset")
@@ -62,8 +66,8 @@ task aes_reset_test::run_reset_iteration();
 			int unsigned delay_cycles;
 			if (!std::randomize(delay_cycles) with {
 				delay_cycles dist {
-					[ 0:20] :/ 50, // Target KeyExpand state
-					[20:40] :/ 50  // Target Decrypt state
+					[ 0:20] :/ 50, // Target reset during KeyExpand
+					[20:40] :/ 50  // Target reset during Decrypt
 				};
 			}) begin
 				`uvm_fatal("AES_RESET_TEST", "Randomization failed for delay_cycles")
@@ -77,6 +81,9 @@ task aes_reset_test::run_reset_iteration();
 	if (vseq != null) vseq.kill();
 	disable fork;
 	env.sb.clear();
+
+    // Resume Sbox coverage for checked post-reset transactions.
+	aes_env_pkg::sbox_cov_en = 1'b1;
 
 	// Send a sequence of transactions to verify DUT state post-reset.
 	`uvm_info("AES_RESET_TEST", "starting post-reset sequence", UVM_HIGH)
