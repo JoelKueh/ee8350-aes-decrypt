@@ -69,7 +69,7 @@
 // Figure 1: Key Expand (FPV & DPV Assume-Guarantee Loop)
 // =========================================================
 #figure(
-  cetz.canvas(length: 0.65cm, {
+  cetz.canvas(length: 0.60cm, {
     import cetz.draw: *
 
     draw-group((-5.4, 0.9), (18.8, 12.2), [Key Expand (FPV & DPV)])

@@ -12,8 +12,8 @@
 
 #show table: set par(leading: 0.4em, spacing: 0pt)
 #show raw: set text(
-  font: ("Courier New", "Courier"),
-  size: 10pt,
+  font: ("Liberation Mono"),
+  size: 8pt,
 )
 
 #show raw.where(block: true): it => block(
@@ -42,12 +42,12 @@
 
   #pad(x: 0.75in)[
     #h(2em) This report details the verification plan and results for the FPGA AES decryption core from
-    OpenCores. This core contains an implementation of the AES decryption algorithm described in
-    FIPS-197 and is parameterizable for key lengths of 128, 192, and 256 bits. The core is
+    OpenCores @docs. This core contains an implementation of the AES decryption algorithm described in
+    FIPS-197 @nist_fips197 and is parameterizable for key lengths of 128, 192, and 256 bits. The core is
     verified against a behavioral reference model of the AES core written in MATLAB and against
-    selected test vectors from FIPS-197, NIST SP800-38A, and AESAVS specifications. Functional
-    verification is driven by a single, top-level UVM testbench with a functional, reset, and
-    known answer test. The test setup achieves 100% functional coverage of my verification plan.
+    selected test vectors from FIPS-197 @nist_fips197, NIST SP800-38A @nist_sp800_38a, and AESAVS @nist_aesavs
+    specifications. Functional verification is driven by a single, top-level UVM testbench with a functional,
+    reset, and known answer test. The test setup achieves 100% functional coverage of my verification plan.
     Formal verification is centered on the HECTOR Datapath Verification proof engine from Synopsys.
     My formal verification approach achieves 100% coverage of the design, proving equivalence
     between the RTL and my MATLAB specification for all possible input sequences.
@@ -68,14 +68,14 @@ interface and decrypts it into plaintext, which is returned on the "pt" interfac
 Engine communicate through the Key Schedule Buffer, which implements a Last-In-First-Out (LIFO) buffer that holds the
 different round keys. The top-level verification priorities for the AES core are as follows:
 
-1. The core must decrypt ciphertext to correct plaintext consistent with the FIPS-197 specification.
+1. The core must decrypt ciphertext to correct plaintext consistent with the FIPS-197 specification @nist_fips197.
 2. The core must obey common interface rules on the ciphertext, keytext, and plaintext interfaces.
 3. The core must have a fixed latency that matches the specification.
 4. The core must be ready to accept new data whenever it is not processing.
 
-As a learning excercise, I verified these properties using both functional and formal techniques. Both approaches
-cover all design properties independently. I present both approaches individually in the following subsections before
-comparing the results in the "Verification Results" section.
+All results are verified against a MATLAB golden model. This model is written using the formal definitions of the AES
+decryption algorithm (operations in a Galois field). The model is transpiled by MATLAB Coder to DPI-C for simulation
+and HECTOR C++ for datapath verification.
 
 == Functional Verification
 
@@ -102,9 +102,8 @@ and `kt` handshakes and control signal assertion.
     table.cell(colspan: 2, fill: luma(225))[*Verification*],
 
     table.cell(fill: luma(242))[*1*], table.cell(colspan: 2, fill: luma(242))[*Configuration*],
-    table.cell(rowspan: 2)[1.1], [128/192/256-bit Key Length],
-    [Verify that the DUT supports compile-time configuration for 128, 192, and 256-bit key
-    lengths.],
+    table.cell(rowspan: 2)[1.1], [Key Length],
+    [Verify that the DUT supports configuration for 128, 192, and 256-bit keys.],
     table.cell(colspan: 2)[Fully cover all three DUT configurations independently.],
 
     table.cell(fill: luma(242))[*2*], table.cell(colspan: 2, fill: luma(242))[*Reset*],
@@ -390,7 +389,7 @@ formal tests. Every property in the function and formal plans is covered.
 
 #figure(
 ```systemverilog
-// JOEL - Fixing Key Schedule Buffer Overwrite Bug
+// Key Schedule Buffer Overwrite Bug
 // - DUT advertizes kt_rdy when decryption engine is busy
 // - The key expander module can therefore write to the buffer while the DUT is waiting.
 // - ct handshake is blocked by combinational path from kt_vld to rkey_vld_decrypt to ct_rdy
@@ -400,7 +399,7 @@ wire keyexp_kt_vld = kt_vld && dec_kt_allow;
 wire keyexp_kt_rdy;
 assign kt_rdy = keyexp_kt_rdy && dec_kt_allow;
 ```,
-  caption: [test]
+  caption: [KT ready gate added to the DUT top module.]
 ) <dut-fix>
 
 == Functional Verification
@@ -410,7 +409,229 @@ functional test verifies 1000 bursts (around 8000 individual decryptions) and is
 Sbox LUTs and `ct`/`kt` control signalling in a single run. The reset test verifies 500 reset iterations and achieves
 full coverage of `rst` control signalling in a single run. The functional and reset tests alone are sufficient to hit
 100% assertion and group coverage. The known answer test does not contriute meaningfully to the coverage, but serves
-as additional verification for the correctness of the datapath. The coverage summaries for the three parameterizations
-are below.
+as additional verification for the correctness of the datapath.
+
+Coverage results were collected independently for each of the the three parameterizations across and were aggregated
+across the three tests. The test suite achieved 100% assert and group coverage for each design and achieved very high
+line, condition, toggle, and branch coverage. I suspect that the remaining coverage is related to the compile-time
+DUT parameterization. Full coverage of all the groups and assertions in the design is enough to fully verify all of
+the items on the verification plan. Detailed coverage of the groups and assertions is below in Figures 8 and 9.
+
+#figure(
+  image("images/128-cov.png", width: 60%),
+  caption: [Coverage summary for the 128-bit parameterization.]
+)
+
+#figure(
+  image("images/192-cov.png", width: 52%),
+  caption: [Coverage summary for the 192-bit parameterization.]
+)
+
+#figure(
+  image("images/256-cov.png", width: 52%),
+  caption: [Coverage summary for the 256-bit parameterization.]
+)
+
+
+The only directed tests were known answer tests from the FIPS-197 @nist_fips197, NIST SP800-38A @nist_sp800_38a, and
+AESAVS @nist_aesavs specifications. These vectors were distributed with the core itself. I reused that file for this
+verification. The MATLAB golden model was also verified using this vector set, the results are in Listing 2.
+
+#figure(
+```
+Loaded 18 suites from vectors.tsv
+
+[PASS] FIPS197_128                  [AES-128] (1/1 vectors)
+[PASS] ECBDecrypt_128               [AES-128] (4/4 vectors)
+[PASS] GFSbox_128                   [AES-128] (7/7 vectors)
+[PASS] KeySbox_128                  [AES-128] (21/21 vectors)
+[PASS] VarTxt_128                   [AES-128] (128/128 vectors)
+[PASS] VarKey_128                   [AES-128] (128/128 vectors)
+[PASS] FIPS197_192                  [AES-192] (1/1 vectors)
+[PASS] ECBDecrypt_192               [AES-192] (4/4 vectors)
+[PASS] GFSbox_192                   [AES-192] (6/6 vectors)
+[PASS] KeySbox_192                  [AES-192] (24/24 vectors)
+[PASS] VarTxt_192                   [AES-192] (128/128 vectors)
+[PASS] VarKey_192                   [AES-192] (192/192 vectors)
+[PASS] FIPS197_256                  [AES-256] (1/1 vectors)
+[PASS] ECBDecrypt_256               [AES-256] (4/4 vectors)
+[PASS] GFSbox_256                   [AES-256] (5/5 vectors)
+[PASS] KeySbox_256                  [AES-256] (16/16 vectors)
+[PASS] VarTxt_256                   [AES-256] (128/128 vectors)
+[PASS] VarKey_256                   [AES-256] (256/256 vectors)
+
+Summary: 18/18 suites passed (1054 total blocks verified)
+```,
+  caption: [MATLAB Golden model passing result.]
+) <golden-pass>
 
 == Formal Verification
+
+All three DUT parameterizations pass the Decrypt and KeyExpand proofs. Cutpoints were added to the internal round
+states to speed up the decryption datapath proof. A complete DPV proof for a single transaction (control signals fixed)
+with arbitrary payload took just under an hour to complete. After splitting the proof to verify Decrypt and KeyExpand
+individually, relaxing the initial state constraints, and inserting the cutpoints, the total time to prove the Decrypt
+and KeyExpand datapath was reduced to around 2 minutes. The 192 and 256-bit DUT also passed datapth verfication, but
+the results are not listed here. Results of DPV for the 128-bit parameterization can be found in Table 4 below.
+
+All three DUT parameterizations also pass full FPV verification. As I had hoped, the properties were simple enough that
+VCF was able to prove them without bound. LIFO ordering was the hardest property to prove by far. It took almost 15
+minutes to perform that proof for the 256-bit parameterization. The results of the FPV verification for the 128-bit
+parameterization are below. Note that the uncoverable and vacuous properties are all related to reset, which is
+constrained to 0 during FPV. Results of FPV for the 128-bit parameterization can be found in Table 4 below.
+
+#breakable-figure(
+  table(
+    columns: (5.5em, 6.5em, 1fr),
+    align: horizon + left,
+    stroke: luma(185),
+
+    table.cell(fill: luma(225))[*Type*],
+    table.cell(fill: luma(225))[*Status*],
+    table.cell(fill: luma(225))[*Name*],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*1*],
+    table.cell(colspan: 2, fill: luma(242))[*DPV — Decrypt*],
+
+    [Lemma], [Success], [`eq_state_0`..`9`],
+    [Lemma], [Success], [`ct_hs`],
+    [Lemma], [Success], [`next_rkey_1`..`11`],
+    [Lemma], [Success], [`pt_valid`],
+    [Lemma], [Success], [`pt_eq`],
+    [Lemma], [Success], [`active_state_1`..`10`],
+    [Lemma], [Success], [`ret_idle`],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*2*],
+    table.cell(colspan: 2, fill: luma(242))[*DPV — KeyExpand*],
+
+    [Lemma], [Success], [`kt_hs`],
+    [Lemma], [Success], [`rkey_vld_0`..`10`],
+    [Lemma], [Success], [`rkey_eq_0`..`10`],
+    [Lemma], [Success], [`rkey_last`],
+    [Lemma], [Success], [`active_state_1`..`10`],
+    [Lemma], [Success], [`ret_idle`],
+    [Lemma], [Success], [`ret_rcon`],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*3*],
+    table.cell(colspan: 2, fill: luma(242))[*FPV — Top & Constraints*],
+
+    [Assertion], [Proven], [`a_p_aes_ct_rdy`],
+    [Assertion], [Proven], [`a_p_aes_kt_rdy`],
+    [Assertion], [Proven], [`a_p_aes_pt_stable`],
+    [Assertion], [Proven], [`a_p_aes_pt_vld`],
+    [Cover], [Covered], [`c_p_aes_pt_stable`],
+    [Constraint], [Constrained], [`constant_36` (`rst == 0`)],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*4*],
+    table.cell(colspan: 2, fill: luma(242))[*FPV — Decrypt*],
+
+    [Assertion], [Proven], [`a_p_decrypt_klen_sel`],
+    [Assertion], [Proven], [`a_p_decrypt_last_round`],
+    [Assertion], [Proven], [`a_p_decrypt_next_rkey_active`],
+    [Assertion], [Vacuous], [`a_p_decrypt_reset_s0`],
+    [Assertion], [Proven], [`a_p_decrypt_s0_active`],
+    [Assertion], [Proven], [`a_p_decrypt_s0_idle`],
+    [Assertion], [Proven], [`a_p_decrypt_state_one_hot`],
+    [Cover], [Covered], [`c_p_decrypt_klen_sel`],
+    [Cover], [Covered], [`c_p_decrypt_last_round`],
+    [Cover], [Covered], [`c_p_decrypt_next_rkey_active`],
+    [Cover], [Uncoverable], [`c_p_decrypt_reset_s0`],
+    [Cover], [Covered], [`c_p_decrypt_s0_active`],
+    [Cover], [Covered], [`c_p_decrypt_s0_idle`],
+    [Cover], [Covered], [`c_p_decrypt_state_one_hot`],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*5*],
+    table.cell(colspan: 2, fill: luma(242))[*FPV — Key Schedule Buffer*],
+
+    [Assertion], [Proven], [`a_p_ksch_buffer_lifo`],
+    [Assertion], [Proven], [`a_p_ksch_buffer_no_overwrite`],
+    [Assertion], [Proven], [`a_p_ksch_buffer_vld`],
+    [Cover], [Covered], [`c_ksch_buffer_back_to_back`],
+    [Cover], [Covered], [`c_ksch_buffer_drained`],
+    [Cover], [Covered], [`c_ksch_buffer_filled`],
+    [Cover], [Covered], [`c_p_ksch_buffer_no_overwrite`],
+    [Cover], [Covered], [`c_p_ksch_buffer_read_wrap`],
+    [Cover], [Covered], [`c_p_ksch_buffer_write_wrap`],
+
+    // -------------------------------------------------------------------------
+    table.cell(fill: luma(242))[*6*],
+    table.cell(colspan: 2, fill: luma(242))[*FPV — KeyExpand*],
+
+    [Assertion], [Proven], [`a_p_keyexp_rcon`],
+    [Assertion], [Vacuous], [`a_p_keyexp_reset`],
+    [Assertion], [Proven], [`a_p_keyexp_rkey_vld`],
+    [Assertion], [Proven], [`a_p_keyexp_s0_stability`],
+    [Cover], [Covered], [`c_p_keyexp_rcon`],
+    [Cover], [Uncoverable], [`c_p_keyexp_reset`],
+    [Cover], [Covered], [`c_p_keyexp_rkey_vld`],
+    [Cover], [Covered], [`c_p_keyexp_s0_stability`],
+  ),
+  caption: [DPV and FPV verification results summary for the 128-bit parameterization of the DUT.]
+) <fv-results-128>
+
+Assuming the accuracy of my formal verification plan and the correctness of the implementation of the properties and
+lemmas therein, these results achieve full coverage of the design. The chain of FPV and DPV proof is able to build the
+top level guarantees of device function (plaintext correctness and control signaling correctness) using only assumpions
+about reset and the presence of ciphertext and keytext.
+
+= Conclusions
+
+In this project, I successfully verified the OpenCores AES Decryption Core for FPGA. In functional verification, a UVM
+testbench was integrated with a DPI-C transpilation of a MATLAB model of the decryption algorithm. The tests used
+included a functional test to stress the datapath and control signaling, a resest test to stress reset timing, and a
+known answer test to supplement the datapath verification done by the fucntional test. In formal verification, the
+MATLAB model was transpiled to HECTOR C++. The RTL implementation of the Decrypt and KeyExpand modules were proven
+proven equivalent to the MATLAB specification independently. This proof was carefully crafted to cover all possible
+decryption sequences by induction. The top-level signaling properties of the core were proven along with the assumptions
+used in DPV through FPV. All formal properties were proven without bounds.  Functional and formal methods both
+independently achieved 100% coverage of their respective plans.
+
+There were many challenges that I had to overcome to get the project to this state. I learned a lot about proper UVM
+testbench strucutre as well as about tooling that I was previously unfamiliar with (such as VC Formal, HECTOR, and
+MATLAB Coder). In UVM, the implementation of the reset test was particularly challenging. It was difficult to wire in
+the machinery to clear the scoreboard and restart the agents when reset was asserted. Formal verification was
+particularly difficult simply because I knew little about the available tooling before starting this project. The most
+difficult part of all would have to be writing the formal verification plan. Even for a simple module like this,
+breaking complex guarantees into groups of formal, pin-level properties is remarkably difficult. I revised my formal
+verification plan multiple times to strenghten properties that I once thought were sufficient. Even now, it wouldn't
+surprise me if there are minor logical errors in my formal plan.
+
+Overall, I am very happy with the setup that I used. Somewhat surprisingly, transpiling MATLAB to DPI-C and HECTOR C++
+was relatively painless. I was particularly impressesd with the way that MATLAB Coder could automatically flatten my
+formal implementation of the S-box and inverse S-box transform into LUTs for efficency. I was also really impressed
+the capability of the HECTOR datapath verification engine. If I were to do this project over again, there is not much
+that I would change. I would likely refine the coverage models in my verification plan and their implmentation in UVM.
+I would also try to find a better way to keep track of the proeprties in my formal verification plan. As the complexity
+of the formal plan grew, it became increasingly difficult to wrap my head around the whole.
+
+#pagebreak()
+
+#bibliography("works.bib", title: "References")
+
+#pagebreak()
+
+= AI Disclosure
+
+I used AI (spefically Gemini 4 Neon) during the development of this project. The use of AI was intended to supplement
+my learning. The ways in which I used AI are listed below.
+
+1. Direct Generation - A very small amount of code was directly generateed by AI.
+  - Makefile - AI generated substantial portions of my Makefile. Much of the file is mine, but some of the targets in
+    the FPV, VCS, and VL groups were generated by AI. This allowed me to write a much more effective test setup for more
+    efficient iteration and debugging.
+  - Dependency Graphs - Figures 2, 3, and 4 are CetZ diagrams generated from the formal plan by AI. The content of the
+    plan and table was written by me, but AI generated the related figures.
+2. Iterative Refinement - Small sections of code were sometimes passed to AI for refinement.
+  - Assertions - In some cases, I used AI to help refine my assertions. This included asking AI to suggest altenative
+    syntaxes to make the property more readable.
+  - DPV/FPV Scripts - Sections of the DPV and FPV run scripts were refined by AI. This was particularly helpful when
+    I was trying to figure out how to wire up the cutpoints.
+3. Knowledge Retrieval - Limited
+
+
+

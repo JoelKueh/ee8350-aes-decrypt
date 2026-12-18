@@ -127,7 +127,14 @@ FSDB_FILE ?= $(VCS_DIR)/$(UVM_TEST).fsdb
 
 build-vcs: $(HVL_SRCS) $(HDL_SRCS)
 	@mkdir -p $(VCS_DIR)
-	$(VCS) $(UVM_VCS_ARGS) +define+P_KEYLEN=$(AES_MODE) -cm_dir $(VCS_DESIGN_VDB) \
+	@printf '%s\n' \
+		'// Include assertions under the testbench hierarchy' \
+		'+tree aes_tb' \
+		> $(VCS_DIR)/cov_assert_hier.cfg
+	$(VCS) $(UVM_VCS_ARGS) +define+P_KEYLEN=$(AES_MODE) \
+		-cm assert \
+		-cm_assert_hier $(VCS_DIR)/cov_assert_hier.cfg \
+		-cm_dir $(VCS_DESIGN_VDB) \
 		$(HVL_SRCS) $(HDL_SRCS) -top $(TOP_MODULE)
 
 sim-vcs: build-vcs
