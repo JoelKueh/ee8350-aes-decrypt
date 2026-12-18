@@ -14,14 +14,18 @@
 #show raw: set text(
   font: ("Courier New", "Courier"),
   size: 10pt,
-  top-edge: 0.0em,
-  bottom-edge: -0.0em,
 )
 
-#show raw.where(block: true): set par(
-  leading: 0.15em,
-  spacing: 1.3em,
-  justify: false,
+#show raw.where(block: true): it => block(
+  fill: rgb("#f6f8fa"),         // GitHub light-gray background
+  stroke: 0.5pt + rgb("#d0d7de"), // Subtle border (remove if you prefer borderless)
+  inset: 10pt,                  // Inner padding
+  radius: 4pt,                  // Rounded corners
+  width: 100%,                  // Span full page width
+  {
+    set par(leading: 0.55em, justify: false)
+    align(left, it)
+  }
 )
 
 // ==========================================
@@ -90,81 +94,84 @@ and `kt` handshakes and control signal assertion.
   table(
     columns: (2.0em, 8em, 1fr),
     align: horizon + left,
-    
-    table.cell(rowspan:2)[*ID*], [*Requirement*], [*Description*],
-    table.cell(colspan:2)[*Verification*],
+    stroke: luma(185),
 
-    [*1*], table.cell(colspan:2)[*Configuration*],
-    table.cell(rowspan:2)[1.1], [128/192/256-bit Key Length],
+    table.cell(rowspan: 2, fill: luma(225))[*ID*],
+    table.cell(fill: luma(225))[*Requirement*],
+    table.cell(fill: luma(225))[*Description*],
+    table.cell(colspan: 2, fill: luma(225))[*Verification*],
+
+    table.cell(fill: luma(242))[*1*], table.cell(colspan: 2, fill: luma(242))[*Configuration*],
+    table.cell(rowspan: 2)[1.1], [128/192/256-bit Key Length],
     [Verify that the DUT supports compile-time configuration for 128, 192, and 256-bit key
     lengths.],
-    table.cell(colspan:2)[Fully cover all three DUT configurations independently.],
+    table.cell(colspan: 2)[Fully cover all three DUT configurations independently.],
 
-    [*2*], table.cell(colspan:2)[*Reset*],
-    table.cell(rowspan:4)[2.1], [Synchronous Warm Reset],
+    table.cell(fill: luma(242))[*2*], table.cell(colspan: 2, fill: luma(242))[*Reset*],
+    table.cell(rowspan: 4)[2.1], [Synchronous Warm Reset],
     [Verify that DUT state transitions to 0 on reset and any stored key or ciphertext is dropped.],
-    table.cell(colspan:2)[Assert that the expander and decrypt modules return to state 0 after reset.],
-    table.cell(colspan:2)[Verify that transactions before and after reset are processed successfully.],
-    table.cell(colspan:2)[Cover reset assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+    table.cell(colspan: 2)[Assert that the expander and decrypt modules return to state 0 after reset.],
+    table.cell(colspan: 2)[Verify that transactions before and after reset are processed successfully.],
+    table.cell(colspan: 2)[Cover reset assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
 
-    [*3*], table.cell(colspan:2)[*Decryption Engine*],
-    table.cell(rowspan:3)[3.1], [X-Propagation],
+    table.cell(fill: luma(242))[*3*], table.cell(colspan: 2, fill: luma(242))[*Decryption Engine*],
+    table.cell(rowspan: 3)[3.1], [X-Propagation],
     [Verify that output signals on the `pt` interface are known when `pt_vld` is asserted.],
-    table.cell(colspan:2)[Assert that `pt` is known when `pt_vld` is asserted.],
-    table.cell(colspan:2)[Assert that control signals `pt_vld` and `ct_rdy` are never unknown.],
+    table.cell(colspan: 2)[Assert that `pt` is known when `pt_vld` is asserted.],
+    table.cell(colspan: 2)[Assert that control signals `pt_vld` and `ct_rdy` are never unknown.],
 
-    table.cell(rowspan:3)[3.2], [PT Stability],
+    table.cell(rowspan: 3)[3.2], [PT Stability],
     [Verify that `pt` is valid from decryption completion to the next `ct` handshake.],
-    table.cell(colspan:2)[Assert that `pt_vld` cannot fall until a handshake on `ct`.],
-    table.cell(colspan:2)[Assert that `pt` cannot change while `pt_vld` is asserted.],
+    table.cell(colspan: 2)[Assert that `pt_vld` cannot fall until a handshake on `ct`.],
+    table.cell(colspan: 2)[Assert that `pt` cannot change while `pt_vld` is asserted.],
 
-    table.cell(rowspan:4)[3.3], [PT Correctness],
+    table.cell(rowspan: 4)[3.3], [PT Correctness],
     [Verify that plaintext output is consistent with the FIPS-197 specification.],
-    table.cell(colspan:2)[Verify that the plaintext output is consistent with that of the
+    table.cell(colspan: 2)[Verify that the plaintext output is consistent with that of the
     behavioral model.],
-    table.cell(colspan:2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
-    table.cell(colspan:2)[Cover all 256 LUT entries in the InvSbox module with CRV.],
+    table.cell(colspan: 2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
+    table.cell(colspan: 2)[Cover all 256 LUT entries in the InvSbox module with CRV.],
 
-    table.cell(rowspan:3)[3.4], [CT Back-to-Back],
+    table.cell(rowspan: 3)[3.4], [CT Back-to-Back],
     [Verify that the DUT supports back-to-back ciphertext assertion.],
-    table.cell(colspan:2)[Cover `ct` counts for burst decryptions with bins for 1, 2-15, and 16 transactions via CRV.],
-    table.cell(colspan:2)[Cover `ct` handshake on the same cycle that `pt_vld` rose.],
+    table.cell(colspan: 2)[Cover `ct` counts for burst decryptions with bins for 1, 2-15, and 16 transactions via CRV.],
+    table.cell(colspan: 2)[Cover `ct` handshake on the same cycle that `pt_vld` rose.],
 
-    table.cell(rowspan:2)[3.4], [CT Ready/Valid],
+    table.cell(rowspan: 2)[3.4], [CT Ready/Valid],
     [Verify that `ct_vld` can be asserted on any cycle.],
-    table.cell(colspan:2)[Cover `ct_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+    table.cell(colspan: 2)[Cover `ct_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
 
-    [*4*], table.cell(colspan:2)[*Key Schedule Buffer*],
-    table.cell(rowspan:3)[4.1], [X-Propagation],
+    table.cell(fill: luma(242))[*4*], table.cell(colspan: 2, fill: luma(242))[*Key Schedule Buffer*],
+    table.cell(rowspan: 3)[4.1], [X-Propagation],
     [Verify that output signals on the `rkey_decrypt` interface are known.],
-    table.cell(colspan:2)[Assert that `rkey_decrypt` is known when `rkey_vld_decrypt` is asserted.],
-    table.cell(colspan:2)[Assert that `rkey_vld_out` is never unknown.],
+    table.cell(colspan: 2)[Assert that `rkey_decrypt` is known when `rkey_vld_decrypt` is asserted.],
+    table.cell(colspan: 2)[Assert that `rkey_vld_out` is never unknown.],
 
-    table.cell(rowspan:2)[4.2], [LIFO Ordering],
+    table.cell(rowspan: 2)[4.2], [LIFO Ordering],
     [Verify that round keys are returned on the `rkey_decrypt` interface in the opposite order in
     which they are provided on the `rkey_keyexp` interface.],
-    table.cell(colspan:2)[Assert LIFO ordering between the `rkey_decrypt` and `rkey_keyexp` interfaces.],
+    table.cell(colspan: 2)[Assert LIFO ordering between the `rkey_decrypt` and `rkey_keyexp` interfaces.],
 
-    table.cell(rowspan:2)[4.3], [Overwrite],
+    table.cell(rowspan: 2)[4.3], [Overwrite],
     [Verify that data cannot be overwritten while decrypt is in progress.],
-    table.cell(colspan:2)[Assert that buffer data is not modified until the last cycle of the decryption.],
+    table.cell(colspan: 2)[Assert that buffer data is not modified until the last cycle of the decryption.],
 
-    [*5*], table.cell(colspan:2)[*Key Expander*],
-    table.cell(rowspan:3)[5.1], [X-Propagation],
+    table.cell(fill: luma(242))[*5*], table.cell(colspan: 2, fill: luma(242))[*Key Expander*],
+    table.cell(rowspan: 3)[5.1], [X-Propagation],
     [Verify that output signals on the `rkey_keyexp` interface are known.],
-    table.cell(colspan:2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
-    table.cell(colspan:2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
+    table.cell(colspan: 2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
+    table.cell(colspan: 2)[Assert that `rkey_keyexp` is known when `rkey_vld_keyexp` is asserted.],
 
-    table.cell(rowspan:4)[5.2], [Correctness],
+    table.cell(rowspan: 4)[5.2], [Correctness],
     [Verify that the Key Expander correctly implements the AES key expansion algorithm.],
-    table.cell(colspan:2)[Verify that the round key output is consistent with that of the
+    table.cell(colspan: 2)[Verify that the round key output is consistent with that of the
     behavioral model.],
-    table.cell(colspan:2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
-    table.cell(colspan:2)[Cover all 256 LUT entries in the Sbox module with CRV.],
+    table.cell(colspan: 2)[Verify plaintext against vectors from the FIPS-197, NIST SP 800-38A, and AESAVS specifications.],
+    table.cell(colspan: 2)[Cover all 256 LUT entries in the Sbox module with CRV.],
 
-    table.cell(rowspan:2)[3.4], [KT Ready/Valid],
+    table.cell(rowspan: 2)[3.4], [KT Ready/Valid],
     [Verify that `kt_vld` can be asserted on any cycle.],
-    table.cell(colspan:2)[Cover `kt_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
+    table.cell(colspan: 2)[Cover `kt_vld` assertion across all CT/KT handshake spacings via CRV (0-18 cycles).],
   ),
   caption: [Verification plan for the AES decryption core.]
 ) <vplan>
@@ -368,15 +375,42 @@ induction proof used for DPV.
   caption: [FPV verification plan for the AES decryption core.]
 ) <fvplan-fpv>
 
-
 #include "fvplan.typ"
+
+#pagebreak()
+
+= Verification Results
+
+Verification revealed two different bugs in the DUT. Input timing coverage revealed that the `kt_rdy` signal was not
+gated on the state of the decryption model. This was fixed by adding an additional ready gate to the top module as in
+@dut-fix. A discrepancy between formal synthesis and simulation revealed an additional DUT bug. The root cause of this
+was a simulation race condition caused by the use of the postincrement and postdecrement operators in an `always_ff`
+block. Replacing these with non-blocking assignments fixed that error. The modified DUT passes all functional and
+formal tests. Every property in the function and formal plans is covered.
+
+#figure(
+```systemverilog
+// JOEL - Fixing Key Schedule Buffer Overwrite Bug
+// - DUT advertizes kt_rdy when decryption engine is busy
+// - The key expander module can therefore write to the buffer while the DUT is waiting.
+// - ct handshake is blocked by combinational path from kt_vld to rkey_vld_decrypt to ct_rdy
+// - kt handshake is not blocked by decrypt state at all.
+wire dec_kt_allow  = decrypt_u.decrypt_state[0] == 1'b1 || decrypt_u.last_round;
+wire keyexp_kt_vld = kt_vld && dec_kt_allow;
+wire keyexp_kt_rdy;
+assign kt_rdy = keyexp_kt_rdy && dec_kt_allow;
+```,
+  caption: [test]
+) <dut-fix>
 
 == Functional Verification
 
-// ==========================================
-// 1. Verification Plan and UVM Testbench
-// ==========================================
+All three DUT parameterizations pass the three tests (`aes_func_test`, `aes_reset_test`, and `aes_kat_test`). The
+functional test verifies 1000 bursts (around 8000 individual decryptions) and is able to achieve full coverage of the
+Sbox LUTs and `ct`/`kt` control signalling in a single run. The reset test verifies 500 reset iterations and achieves
+full coverage of `rst` control signalling in a single run. The functional and reset tests alone are sufficient to hit
+100% assertion and group coverage. The known answer test does not contriute meaningfully to the coverage, but serves
+as additional verification for the correctness of the datapath. The coverage summaries for the three parameterizations
+are below.
 
-= Formal Verification Plan
-
-= Formal Verification Results
+== Formal Verification
