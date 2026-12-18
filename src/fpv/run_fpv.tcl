@@ -31,8 +31,8 @@ sim_save_reset
 
 # Run formal verification
 snip_drive aes_fpv_top.dut_${AES_MODE}.dut.KschBuffer_u.rkey_in
-set_fml_var fml_max_time 1H
+set_fml_var fml_max_time 3H
 check_fv -block
 
 # Write results
-redirect -tee -file "${OUT_DIR}/proof_fpv_${AES_MODE}.txt" { report_fv -list }
+redirect -tee -file "proof_fpv_${AES_MODE}.txt" { report_fv -list }

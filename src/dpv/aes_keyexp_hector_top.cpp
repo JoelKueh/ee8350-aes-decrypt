@@ -32,15 +32,15 @@ void keyexp_hector_wrapper()
     };
 
     // Raw input coming from HECTOR (matches DUT layout)
-    unsigned char K_raw[16];
+    unsigned char K_raw[AES_KEY_BYTES];
     unsigned char RK_raw[AES_NUM_RKS][16];
 
     // Byte-reversed input compatible with the MATLAB model
-    unsigned char K[16];
+    unsigned char K[AES_KEY_BYTES];
     unsigned char RoundKeys[AES_RK_BYTES];
 
     // Register the inputs with HECTOR
-    Hector::registerInput("K", K_raw, 128);
+    Hector::registerInput("K", K_raw, AES_MODE);
     for (int r = 0; r < AES_NUM_RKS; r++) {
         Hector::registerOutput(rk_names[r], RK_raw[r], 128);
     }
@@ -49,8 +49,8 @@ void keyexp_hector_wrapper()
     Hector::beginCapture();
 
     // Reverse primary inputs from RTL bit/byte order into FIPS-197 order
-    for (int i = 0; i < 16; i++) {
-        K[i] = K_raw[15 - i];
+    for (int i = 0; i < AES_KEY_BYTES; i++) {
+        K[i] = K_raw[AES_KEY_BYTES - 1 - i];
     }
 
     // Run the decryption module 

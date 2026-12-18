@@ -9,7 +9,7 @@ set HDL_SRCS $::env(HDL_SRCS)
 set AES_MODE $::env(AES_MODE)
 
 set DECRYPT_TOP "decrypt"
-set OUT_DIR "build/vcf/decrypt"
+set OUT_DIR "build/vcf"
 file mkdir $OUT_DIR
 
 # Map AES_MODE to the particular width cycle parameters

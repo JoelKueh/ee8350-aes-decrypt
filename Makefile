@@ -117,7 +117,9 @@ UVM_VERILATOR_ARGS := --binary --build -j 16 --timing --timescale 1ns/10ps --out
 					  --vpi --debugi-V3Param 9
 
 .DEFAULT_GOAL := sim-vl
-.PHONY: build-vcs sim-vcs merge-all regress-mode regress-all build-vl sim-vl dpv-decrypt dpv-keyexp fpv fpv-gui fpv-all gen-formal gen-dpi clean
+.PHONY: build-vcs sim-vcs merge-all regress-mode regress-all build-vl sim-vl \
+        dpv-decrypt dpv-keyexp dpv-all fpv fpv-gui fpv-all \
+        gen-formal gen-dpi clean
 
 # ----- VCS -------------------------------------------------------------------
 
@@ -196,21 +198,45 @@ build-vl: $(HVL_SRCS) $(HDL_SRCS)
 sim-vl: build-vl
 	@./$(VL_DIR)/obj_dir/V$(TOP_MODULE) +UVM_TESTNAME=$(UVM_TEST) | tee $(VL_DIR)/$(UVM_TEST).log
 
+
 # ----- VCF / DPV ----------------------------------------------------------
 
+DPV_BUILD_DIR := $(BUILD_DIR)/vcf/dpv_$(AES_MODE)
+
 dpv-decrypt:
-	@mkdir -p $(BUILD_DIR)/vcf
-	@cd "$(BUILD_DIR)/vcf" && \
+	@mkdir -p $(DPV_BUILD_DIR)/decrypt
+	@cd "$(DPV_BUILD_DIR)/decrypt" && \
 	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
-	$(VCF) -fmode DPV -batch -output_log_file vcf.log \
+	$(VCF) -fmode DPV -batch -output_log_file vcf_decrypt.log \
 		-f $(realpath ./src/dpv/run_hector_decrypt.tcl)
 
 dpv-keyexp:
-	@mkdir -p $(BUILD_DIR)/vcf
-	@cd "$(BUILD_DIR)/vcf" && \
+	@mkdir -p $(DPV_BUILD_DIR)/keyexp
+	@cd "$(DPV_BUILD_DIR)/keyexp" && \
 	SPC_DIR="$(SPC_DIR)" SPC_SRCS="$(SPC_SRCS)" DPV_SRCS="$(DPV_SRCS)" HDL_SRCS="$(HDL_SRCS)" \
-	$(VCF) -fmode DPV -batch -output_log_file vcf.log \
+	$(VCF) -fmode DPV -batch -output_log_file vcf_keyexp.log \
 		-f $(realpath ./src/dpv/run_hector_keyexp.tcl)
+
+dpv-all:
+	@failed_runs=""; \
+	for mode in $(AES_MODES); do \
+		echo "=== [AES-$$mode] Running DPV decrypt ==="; \
+		$(MAKE) --no-print-directory dpv-decrypt AES_MODE=$$mode || \
+			failed_runs="$$failed_runs AES-$$mode/decrypt"; \
+		echo "=== [AES-$$mode] Running DPV key expansion ==="; \
+		$(MAKE) --no-print-directory dpv-keyexp AES_MODE=$$mode || \
+			failed_runs="$$failed_runs AES-$$mode/keyexp"; \
+	done; \
+	if [ -n "$$failed_runs" ]; then \
+		printf '\033[1;31m============================================================\n'; \
+		echo "DPV-ALL FAILED:"; \
+		echo "$$failed_runs"; \
+		echo "============================================================"; \
+		printf '\033[0m'; \
+		exit 1; \
+	fi; \
+	printf '\033[1;32m=== DPV-ALL PASSED (modes: $(AES_MODES)) ===\033[0m\n'
+
 
 # ----- VCF / FPV -------------------------------------------------------------
 
