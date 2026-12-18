@@ -202,7 +202,7 @@ verified against the same known answer tests used to verify the DUT.
 The formal verification plan is built around the HECTOR datapath verification engine. This engine verifies the Decrypt
 and KeyExpand modules independently through a generic transaction correctness proof. By making the initial state
 assumptions minimal and by leaving inputs largely unconstrained, we can formulate a generic proof for the correctness
-of any transaction. More specifically we assume that the DUT starts in S0 and prove that the DUT returns to S0 at the end
+of any transaction. More specifically, we assume that the DUT starts in S0 and prove that the DUT returns to S0 at the end
 of the transaction. Therefore all possible transaction sequences are proven by induction. The datapath verification plan
 is in Table 2 below.
 
@@ -385,7 +385,7 @@ gated on the state of the decryption model. This was fixed by adding an addition
 @dut-fix. A discrepancy between formal synthesis and simulation revealed an additional DUT bug. The root cause of this
 was a simulation race condition caused by the use of the post-increment and post-decrement operators in an `always_ff`
 block. Replacing these with non-blocking assignments fixed that error. The modified DUT passes all functional and
-formal tests. Every property in the function and formal plans is covered.
+formal tests. Every property in the functional and formal plans is covered.
 
 #figure(
 ```systemverilog
@@ -414,7 +414,7 @@ as additional verification for the correctness of the datapath.
 Coverage results were collected independently for each of the the three parameterizations across and were aggregated
 across the three tests. The test suite achieved 100% assert and group coverage for each design and achieved very high
 line, condition, toggle, and branch coverage. I suspect that the remaining coverage is related to the compile-time
-DUT parameterizations. Full coverage of all the groups and assertions in the design is enough to fully verify all of
+DUT parameterization. Full coverage of all the groups and assertions in the design is enough to fully verify all of
 the items on the verification plan. Detailed coverage of the groups and assertions is below in Figures 8 and 9.
 
 #figure(
