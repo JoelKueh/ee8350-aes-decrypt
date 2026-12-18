@@ -52,35 +52,31 @@ proc compile_impl {} {
 # - Prove that output matches and DUT returns io initial state
 # - Proof for one transaction is a proof for all transaction sequences by induction
 proc ual {} {
-    # Assumption - Reset is not asserted
+    # DPV_AD1 - Ciphertext is presented on the ct interface on some cycle c0
+    assume spec.C(1) == impl.ct([cyc_in  1])
+    assume spec.C(1) == impl.ct([cyc_out 1])
+    assume impl.ct_vld([cyc_in  1])
+    assume impl.ct_vld([cyc_out 1])
+
+    # DPV_AD2 - `rst` is not asserted for the entire 11-cycle decryption window
     for {set c 1} {$c <= $::PT_CYCLE} {incr c} {
         assume impl.rst([cyc_in  $c]) == 0
         assume impl.rst([cyc_out $c]) == 0
     }
 
-    # Assumption - klen_sel is consistent with AES_MODE (compile time parameterization)
+    # DPV_AD3 - `klen_sel` is consistent with `AES_MODE`
     for {set c 1} {$c <= $::PT_CYCLE} {incr c} {
         assume impl.klen_sel([cyc_in  $c]) == $::KLEN_SEL
         assume impl.klen_sel([cyc_out $c]) == $::KLEN_SEL
     }
 
-    # REWORK ASSUMPTION WORDING
-    # Assumption - A handshake occurs on the ciphertext interface on some cycele c0
-    # - Assume the DUT starts in S0 with a full key schdeulde buffer so ct_rdy is high
-    assume spec.C(1) == impl.ct([cyc_in  1])
-    assume spec.C(1) == impl.ct([cyc_out 1])
-    assume impl.ct_vld([cyc_in  1])
-    assume impl.ct_vld([cyc_out 1])
+    # DPV_AD4 - `decrypt_state` is S0 when not processing ciphertext
     assume impl.decrypt_state([cyc_in  1]) == 15'b1
 
-    # Assumption - Round keys are presented to the decryption module from c0 to LATENCY
-    # - KschBuffer must hold the correct key schedule at the time of decryption
-    # - Decrypt must request the correct round keys from the buffer
+    # DPV_AD5 - `rkey_vld` is high whenever KschBuffer contains a valid key schedule
+    # DPV_AD6 - The decrypt engine recieves the correct key schedule on the rkey interface
     for {set c 1} {$c <= $::NUM_ROUNDS+1} {incr c} {
         set rk_idx [expr {$::NUM_ROUNDS+1 - $c}]
-        set lsb    [expr {$rk_idx * 128}]
-        set msb    [expr {$lsb + 127}]
-
         assume spec.RK_${rk_idx}(1) == impl.rkey([cyc_in  $c])
         assume spec.RK_${rk_idx}(1) == impl.rkey([cyc_out $c])
         assume impl.rkey_vld([cyc_in  $c])
@@ -103,23 +99,22 @@ proc ual {} {
         assume cp_spec_${s} == cp_impl_${s}
     }
 
-    # Lemma - Ciphertext handshake sanity check
-    # - This is tested by pt_valid and other FPVs
+    # SANITY - `ct_rdy` is asserted when in S0 with a valid round schedule
     lemma ct_hs = (impl.ct_vld([cyc_in 1]) && impl.ct_rdy([cyc_in 1]))
 
-    # Lemma - Next roundkey DUT sanity check
-    # - DUT must request the next roundkey on every cycle of the decryption.
+    # SANITY - `next_rkey` is asserted on every cycle of the decryption
     for {set c 1} {$c <= $::NUM_ROUNDS+1} {incr c} {
         lemma next_rkey_${c} = impl.next_rkey([cyc_in $c])
     }
 
-    # Lemma - Decrypt must return to idle after the transaction is done
-    # - This is what allows for the induction proof for all transaction sequences
-    lemma return_to_idle = (impl.decrypt_state([cyc_out $::PT_CYCLE]) == 15'b1)
-
-    # Lemma - Plaintext output matches the specification
+    # DPV_LD1 - Plaintext is ready LATENCY cycles after CT handshake
     lemma pt_valid = (impl.pt_vld([cyc_out $::PT_CYCLE]) == 1)
+
+    # DPV_LD2 - Plaintext output matches the specification
     lemma pt_eq    = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
+
+    # DPV_LD3 - Decrypt must return to idle after the transaction is done
+    lemma ret_idle = (impl.decrypt_state([cyc_out $::PT_CYCLE]) == 15'b1)
 }
 
 set_user_assumes_lemmas_procedure "ual"
@@ -132,6 +127,6 @@ solveNB p1
 proofwait
 
 redirect -tee -file "proof_decrypt${AES_MODE}.txt" { listproof }
-foreach l [concat ct_hs next_rkey return_to_idle pt_eq] {
+foreach l [concat ct_hs next_rkey ret_idle pt_eq] {
 	simcex $l -vcd "cex_decrypt${AES_MODE}_${l}.vcd"
 }

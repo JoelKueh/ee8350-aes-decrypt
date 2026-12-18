@@ -23,7 +23,7 @@
 #define AES_RK_BYTES    (AES_NUM_RKS * 16)
 #define AES_STATE_BYTES (AES_NUM_ROUNDS * 16)
 
-void hector_wrapper()
+void decrypt_hector_wrapper()
 {
     static const char* rk_names[15] = {
         "RK_0", "RK_1", "RK_2", "RK_3", "RK_4",

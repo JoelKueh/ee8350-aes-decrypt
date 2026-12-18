@@ -23,7 +23,7 @@
 #define AES_RK_BYTES    (AES_NUM_RKS * 16)
 #define AES_STATE_BYTES (AES_NUM_ROUNDS * 16)
 
-void hector_wrapper()
+void keyexp_hector_wrapper()
 {
     static const char* rk_names[15] = {
         "RK_0", "RK_1", "RK_2", "RK_3", "RK_4",
@@ -40,7 +40,7 @@ void hector_wrapper()
     unsigned char RoundKeys[AES_RK_BYTES];
 
     // Register the inputs with HECTOR
-    Hector::registerInput("C", K_raw, 128);
+    Hector::registerInput("K", K_raw, 128);
     for (int r = 0; r < AES_NUM_RKS; r++) {
         Hector::registerOutput(rk_names[r], RK_raw[r], 128);
     }

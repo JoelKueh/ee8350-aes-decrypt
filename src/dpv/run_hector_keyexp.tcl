@@ -39,9 +39,8 @@ proc compile_spec {} {
 }
 
 proc compile_impl {} {
-	create_design -name impl -top $::DECRYPT_TOP -clock clk
+	create_design -name impl -top $::KEYEXP_TOP -clock clk
 	vcs -sverilog -timescale=1ns/10ps {*}$::HDL_SRCS
-    set_cutpoint State
 	compile_design impl
 }
 
@@ -51,36 +50,55 @@ proc compile_impl {} {
 # - Prove that output matches and DUT returns io initial state
 # - Proof for one transaction is a proof for all transaction sequences by induction
 proc ual {} {
-    # Assumption - Reset is not asserted
-    for {set c 1} {$c <= $::PT_CYCLE} {incr c} {
-        assume impl.rst([cyc_in  $c]) == 0
-        assume impl.rst([cyc_out $c]) == 0
-    }
-
-    # Assumption - A handshake occurs on the keytext interface on some cycele c0
-    # - Assume the DUT starts in S0 with Rcon == 8'h01 so that kt_rdy is high
+    # DPV_AK1 - Keytext is presented on the ct interface on some cycle c0
     assume spec.K(1) == impl.kt([cyc_in  1])
     assume spec.K(1) == impl.kt([cyc_out 1])
     assume impl.kt_vld([cyc_in  1])
     assume impl.kt_vld([cyc_out 1])
-    assume impl.keyexp_state([cyc_in  1]) == 0
 
-    # Lemma - Ciphertext handshake sanity check
-    # - This is tested by pt_valid and other FPVs
-    lemma ct_hs = (impl.ct_vld([cyc_in 1]) && impl.ct_rdy([cyc_in 1]))
-
-    # Lemma - Next roundkey DUT sanity check
-    # - DUT must request the next roundkey on every cycle of the decryption.
-    set checks {}
-    for {set c 1} {$c <= $::NUM_ROUNDS+1} {incr c} {
-        lemma next_rkey_${c} = impl.next_rkey([cyc_in $c])
+    # DPV_AK2 - `rst` is not asserted for the entire 11-cycle key expansion
+    for {set c 1} {$c <= $::LAST_CYCLE} {incr c} {
+        assume impl.rst([cyc_in  $c]) == 0
+        assume impl.rst([cyc_out $c]) == 0
     }
 
-    # Lemma - Decrypt must return to idle after the transaction is done
-    # - This is what allows for the induction proof for all transaction sequences
-    lemma return_to_idle = (impl.decrypt_state([cyc_out $::PT_CYCLE]) == 15'b1)
+    # DPV_AK3 - `keyexp_state` is S0 when not processing keytext
+    assume impl.keyexp_state([cyc_in 1]) == 0
 
-    # Lemma - Plaintext output matches the specification
-    lemma pt_valid = (impl.pt_vld([cyc_out $::PT_CYCLE]) == 1)
-    lemma pt_eq    = (spec.P(1) == impl.pt([cyc_out $::PT_CYCLE]))
+    # DPV_AK4 - `Rcon` is `8'h1` when in S0
+    assume impl.Rcon([cyc_in 1]) == 8'h01
+
+    # SANITY - Keytext handshake sanity check
+    lemma kt_hs = (impl.kt_vld([cyc_in 1]) && impl.kt_rdy([cyc_in 1]))
+
+    # DPV_LK1 - `rkey_vld` is high on all 11 cycles of the expansion
+    # DPV_LK2 - `rkey` output matches the specification on all 11 cycles of the expansion
+    for {set c 1} {$c <= $::LAST_CYCLE} {incr c} {
+        set rk_idx [expr {$c - 1}]
+        lemma rkey_vld_${rk_idx} = impl.rkey_vld([cyc_in $c])
+        lemma rkey_eq_${rk_idx}  = (spec.RK_${rk_idx}(1) == impl.rkey([cyc_in $c]))
+    }
+
+    # DPV_LK3 - `rkey_last` is asserted on the last cycle of the expansion
+    lemma rkey_last = impl.rkey_last([cyc_in $::LAST_CYCLE]);
+
+    # DPV_LK4 - `keyexp_state` must return to S0 after the expansion is complete
+    lemma ret_idle = (impl.keyexp_state([cyc_out $::LAST_CYCLE]) == 0)
+
+    # SANITY - `Rcon` should return to 1 in S0, this is proven by FPV (S0 -> Rcon == 1)
+    lemma ret_rcon = (impl.Rcon([cyc_out $::LAST_CYCLE]) == 8'h01)
+}
+
+set_user_assumes_lemmas_procedure "ual"
+
+compile_spec
+compile_impl
+compose
+
+solveNB p1
+proofwait
+
+redirect -tee -file "proof_keyexp${AES_MODE}.txt" { listproof }
+foreach l [concat ret_idle ret_rcon rkey_eq_0] {
+	simcex $l -vcd "cex_keyexp${AES_MODE}_${l}.vcd"
 }
