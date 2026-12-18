@@ -27,6 +27,7 @@ are not working.
 The structure of this repository is as follows
 
 - build - Build output for Makefile targets
+- results - Saved results from my previous runs for DPV, FPV, and Simulation
 - docs - Documentation (including my initial vplan, presentation, and final report)
 - refs - Supplementary reference material from OpenCores decryption core
 - src - Top level source directory
